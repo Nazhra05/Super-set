@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super-set Promo</title>
+<style>
+:root{
+  --bg:#08090E; --ink:#F3F1EA; --mut:#8C91A0; --dim:#3A3E4B;
+  --g:#7CF2A0; --g2:#3DDC84; --r:#FF6B6B; --line:#1D2030; --card:#10121A;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);
+  font-family:'Inter Display','Inter',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.scene{position:absolute;inset:0;opacity:0;transform-origin:50% 50%}
+.mono{font-family:'JetBrains Mono',monospace}
+.center{left:0;right:0;text-align:center}
+/* background */
+#grid{position:absolute;inset:-96px;background-image:radial-gradient(rgba(243,241,234,.13) 1.4px,transparent 1.6px);background-size:48px 48px}
+.glow{position:absolute;width:1100px;height:1100px;border-radius:50%;filter:blur(40px)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.72) 100%)}
+#corner{left:72px;top:54px;display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;letter-spacing:.01em;opacity:0}
+#corner svg{width:38px;height:38px}
+#flash{position:absolute;inset:0;background:var(--g);opacity:0;mix-blend-mode:screen}
+/* terminal */
+.term{width:1180px;border-radius:22px;background:rgba(14,16,23,.96);border:1px solid #262A3A;box-shadow:0 50px 140px rgba(0,0,0,.65)}
+.term .bar{height:58px;border-bottom:1px solid #1E2130;display:flex;align-items:center;gap:12px;padding:0 24px}
+.term .bar i{width:15px;height:15px;border-radius:50%;background:#2C3040;display:block}
+.term .bar span{margin-left:auto;margin-right:auto;transform:translateX(-30px);color:var(--mut);font-size:20px}
+.term .body{padding:36px 48px 44px;font-size:36px;line-height:66px;white-space:pre}
+.pr{color:var(--mut)} .pa{color:var(--g)} .ps{color:#9AA4FF}
+.cur{display:inline-block;width:20px;height:40px;background:var(--ink);vertical-align:-7px;margin-left:4px}
+.ln{position:relative}
+.strike{position:absolute;left:-10px;right:-10px;top:31px;height:6px;border-radius:3px;background:var(--r);transform-origin:0 50%}
+/* captions */
+.cap{font-size:76px;font-weight:800;letter-spacing:-.02em}
+/* s2 */
+.blk{position:absolute;left:220px}
+.mask{overflow:hidden;padding-bottom:8px}
+.big{font-size:128px;font-weight:900;letter-spacing:-.035em;line-height:1.02;display:block}
+.ann{font-size:30px;color:var(--r);margin-top:6px;display:block}
+/* cards */
+.card{position:absolute;background:linear-gradient(180deg,#151824,#0D0F16);border:1px solid #252A3B;border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.lbl{font-size:24px;color:var(--mut);letter-spacing:.04em}
+.h1{font-size:80px;font-weight:800;letter-spacing:-.025em}
+.ok{position:absolute;width:44px;height:44px}
+/* features */
+.row{position:absolute;left:200px;display:flex;align-items:center;gap:36px}
+.row svg{width:78px;height:78px;flex:none}
+.row .t{font-size:54px;font-weight:700;letter-spacing:-.015em}
+.row .s{font-size:27px;color:var(--mut);margin-top:6px}
+/* pipeline */
+.node{position:absolute;width:260px;height:112px;border-radius:56px;border:2px solid #2A2F42;background:#10131C;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700}
+.ncap{position:absolute;width:260px;text-align:center;font-size:25px;color:var(--mut)}
+.conn{position:absolute;height:4px;background:#2A2F42;transform-origin:0 50%;border-radius:2px}
+#pulse{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--g);box-shadow:0 0 30px 10px rgba(124,242,160,.55)}
+.badge{display:inline-flex;align-items:center;gap:18px;padding:22px 34px;border-radius:999px;border:1px solid #2B4A39;background:rgba(61,220,132,.08);font-size:32px;font-weight:600}
+/* stats */
+.num{font-size:200px;font-weight:900;letter-spacing:-.05em;line-height:1;color:var(--r)}
+.sd{font-size:32px;color:var(--mut);line-height:1.35;margin-top:14px}
+.fix{margin-top:34px;font-size:34px;font-weight:700;color:var(--g);display:flex;gap:16px;align-items:center}
+/* url pill */
+.pill{display:inline-flex;align-items:center;gap:18px;padding:22px 40px;border-radius:999px;background:var(--ink);color:#0A0B10;font-size:40px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="glow" id="glowA"></div>
+    <div class="glow" id="glowB"></div>
+    <div id="grid"></div>
+    <div id="vig"></div>
+  </div>
+
+  <!-- S1: hook -->
+  <div class="scene" id="s1">
+    <div class="abs center cap" id="c1a" style="top:150px">Your AI agent says “done.”</div>
+    <div class="abs center cap" id="c1b" style="top:150px;color:var(--r)">No command run. No proof.</div>
+    <div class="abs term" id="term1" style="left:370px;top:360px">
+      <div class="bar mono"><i></i><i></i><i></i><span>~/my-app</span></div>
+      <div class="body mono"><div class="ln"><span class="pr">you   › </span><span id="t1a"></span><span class="cur" id="k1a"></span></div><div class="ln"><span class="pa" id="p1b">agent › </span><span id="t1b"></span><span class="cur" id="k1b"></span><div class="strike" id="strike1"></div></div><div class="ln"><span class="pr" id="p1c">you   › </span><span id="t1c"></span><span class="cur" id="k1c"></span></div></div>
+    </div>
+  </div>
+
+  <!-- S2: problems -->
+  <div class="scene" id="s2">
+    <div class="blk" style="top:190px" id="b1"><div class="mask"><span class="big" id="w1">Guessing.</span></div><span class="ann mono" id="a1">invents names, numbers and what a screenshot shows</span></div>
+    <div class="blk" style="top:390px" id="b2"><div class="mask"><span class="big" id="w2">Overreaching.</span></div><span class="ann mono" id="a2">edits files when you only asked a question</span></div>
+    <div class="blk" style="top:590px" id="b3"><div class="mask"><span class="big" id="w3">“Done” without proof.</span></div><span class="ann mono" id="a3">claims success, shows nothing</span></div>
+    <div class="abs mono" id="better" style="left:224px;top:850px;font-size:40px;color:var(--g)">There’s a better way to work →</div>
+  </div>
+
+  <!-- S3: logo reveal -->
+  <div class="scene" id="s3">
+    <div class="abs" id="logoWrap" style="left:810px;top:150px;width:300px;height:300px"></div>
+    <div class="abs center" id="word" style="top:480px;font-size:170px;font-weight:900;letter-spacing:-.045em;line-height:1"></div>
+    <div class="abs center" id="tag" style="top:705px;font-size:46px;color:var(--mut);font-weight:500">Workflow plugins that make AI coding agents <span style="color:var(--ink)">careful.</span></div>
+  </div>
+
+  <!-- S4: platforms -->
+  <div class="scene" id="s4">
+    <div class="abs center h1" id="h4" style="top:200px">One way of working. <span style="color:var(--g)">Three agents.</span></div>
+    <div class="card" id="cd1" style="left:180px;top:440px;width:480px;height:320px"></div>
+    <div class="card" id="cd2" style="left:720px;top:440px;width:480px;height:320px"></div>
+    <div class="card" id="cd3" style="left:1260px;top:440px;width:480px;height:320px"></div>
+  </div>
+
+  <!-- S5: features -->
+  <div class="scene" id="s5">
+    <div class="abs h1" id="h5" style="left:200px;top:150px;font-size:72px">The habits of a careful teammate, <span style="color:var(--g)">installed.</span></div>
+    <div class="row" id="r1" style="top:330px"></div>
+    <div class="row" id="r2" style="top:500px"></div>
+    <div class="row" id="r3" style="top:670px"></div>
+    <div class="row" id="r4" style="top:840px"></div>
+  </div>
+
+  <!-- S6: pipeline -->
+  <div class="scene" id="s6">
+    <div class="abs center h1" id="h6" style="top:190px">Big jobs, split into <span style="color:var(--g)">checked tickets.</span></div>
+    <div id="pipe"></div>
+    <div id="pulse"></div>
+    <div class="abs center" id="guard" style="top:800px"><span class="badge"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 3 L34 9 V19 C34 28 28 34 20 37 C12 34 6 28 6 19 V9 Z" fill="none" stroke="#7CF2A0" stroke-width="3" stroke-linejoin="round"/><path d="M13 20 L18 25 L27 15" fill="none" stroke="#7CF2A0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>A guard catches deleted tests and edits outside the ticket</span></div>
+  </div>
+
+  <!-- S7: stats -->
+  <div class="scene" id="s7">
+    <div class="abs center h1" id="h7" style="top:150px">Every rule was earned <span style="color:var(--g)">the hard way.</span></div>
+    <div class="abs" id="st1" style="left:200px;top:340px;width:700px">
+      <div class="num" id="n1">0%</div>
+      <div class="sd">of subagent tokens wasted on runs<br>cut off at their turn limit</div>
+      <div class="fix" id="f1"><span class="mono">→</span>Now: tickets sized to ~60% of the limit</div>
+    </div>
+    <div class="abs" id="st2" style="left:960px;top:340px;width:860px">
+      <div class="num" id="n2" style="font-size:180px;white-space:nowrap;margin-top:20px">0–0%</div>
+      <div class="sd">what reviews cost, compared to<br>the work they reviewed</div>
+      <div class="fix" id="f2"><span class="mono">→</span>Now: reviewer model chosen by risk</div>
+    </div>
+  </div>
+
+  <!-- S8: two plugins -->
+  <div class="scene" id="s8">
+    <div class="abs center h1" id="h8" style="top:170px">Pick your workflow.</div>
+    <div class="card" id="pk1" style="left:170px;top:380px;width:770px;height:420px;padding:56px 60px">
+      <div class="lbl mono">MAKING SOFTWARE?</div>
+      <div style="font-size:58px;font-weight:800;margin-top:26px;letter-spacing:-.02em" class="mono">app-project-<br>workflow</div>
+      <div style="font-size:29px;color:var(--mut);margin-top:34px;line-height:1.45">PRD · DESIGN.md · 3-mockup gate<br>planner → designer → builder → tester → reviewer</div>
+    </div>
+    <div class="card" id="pk2" style="left:980px;top:380px;width:770px;height:420px;padding:56px 60px">
+      <div class="lbl mono">MAKING VIDEO?</div>
+      <div style="font-size:58px;font-weight:800;margin-top:26px;letter-spacing:-.02em" class="mono">content-project-<br>workflow</div>
+      <div style="font-size:29px;color:var(--mut);margin-top:34px;line-height:1.45">brief · style guide · references<br>storyboard → animatic → final render</div>
+    </div>
+  </div>
+
+  <!-- S9: CTA -->
+  <div class="scene" id="s9">
+    <div class="abs term" id="term2" style="left:370px;top:120px">
+      <div class="bar mono"><i></i><i></i><i></i><span>~/my-project</span></div>
+      <div class="body mono" style="font-size:32px;line-height:60px"><div class="ln"><span class="ps">$ </span><span id="t9a"></span><span class="cur" id="k9a"></span></div><div class="ln"><span class="ps" id="p9b">$ </span><span id="t9b"></span><span class="cur" id="k9b"></span></div><div class="ln" id="l9c"><span class="pa">✓ installed — run /app-project-workflow:adopt</span></div></div>
+    </div>
+    <div class="abs center" id="end" style="top:640px">
+      <div style="display:inline-flex;align-items:center;gap:30px" id="endLogo"></div>
+      <div style="margin-top:44px"><span class="pill mono" id="url">github.com/Nazhra05/Super-set</span></div>
+      <div class="mono" id="mit" style="margin-top:34px;font-size:28px;color:var(--mut)">Free &amp; open source · MIT · Claude Code · Antigravity · Codex</div>
+    </div>
+  </div>
+
+  <div id="corner" class="abs"></div>
+  <div id="flash"></div>
+</div>
+
+<script>
+// ---------- helpers ----------
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const p=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const eo5=x=>1-Math.pow(1-x,5);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const back=x=>{const c1=1.6,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+const $=id=>document.getElementById(id);
+function st(el,{o=1,x=0,y=0,s=1,r=0,b=0}={}){
+  el.style.opacity=o;
+  el.style.transform=`translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+  el.style.filter=b>0.05?`blur(${b}px)`:'none';
+}
+// pop-in: progress k (0..1) -> slide up + fade
+function rise(el,t,a,dur=.6,dist=50){const k=eo(p(t,a,a+dur));st(el,{o:k,y:(1-k)*dist,b:(1-k)*6});return k;}
+function type(el,txt,t,a,cps){const n=Math.floor(clamp((t-a)*cps,0,txt.length));el.textContent=txt.slice(0,n);return n>=txt.length;}
+function cursor(el,t,on){el.style.opacity=on?((Math.floor(t*2.4)%2)?0.15:1):0;}
+
+const SUPERSET_PATH='M -58 -58 H 2 A 46 46 0 0 1 2 34 H -58';
+function logoSVG(id,size){return `<svg id="${id}" width="${size}" height="${size}" viewBox="-150 -150 300 300" style="overflow:visible">
+  <defs><filter id="${id}f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <circle id="${id}c" r="126" fill="none" stroke="#F3F1EA" stroke-opacity=".22" stroke-width="5" pathLength="1" stroke-dasharray="1" transform="rotate(-90)"/>
+  <g transform="translate(0,-4)" filter="url(#${id}f)">
+    <path id="${id}p" d="${SUPERSET_PATH}" fill="none" stroke="#7CF2A0" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/>
+    <path id="${id}u" d="M -58 76 H 52" fill="none" stroke="#7CF2A0" stroke-width="20" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/>
+  </g></svg>`;}
+const checkSVG=`<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="rgba(124,242,160,.12)" stroke="#7CF2A0" stroke-width="4"/><path class="ck" d="M24 41 L35 52 L57 29" fill="none" stroke="#7CF2A0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg>`;
+
+// ---------- build ----------
+$('logoWrap').innerHTML=logoSVG('L1',300);
+$('word').innerHTML=[...'Super-set'].map(c=>`<span style="display:inline-block">${c}</span>`).join('');
+$('endLogo').innerHTML=logoSVG('L2',130)+`<span style="font-size:120px;font-weight:900;letter-spacing:-.045em">Super-set</span>`;
+$('corner').innerHTML=logoSVG('L3',38)+`<span>Super-set</span>`;
+['L3c','L3p','L3u'].forEach(i=>$(i).style.strokeDashoffset=0);
+
+const plats=[['Claude Code','.claude/'],['Google Antigravity','.agents/'],['OpenAI Codex','.codex/']];
+plats.forEach(([n,f],i)=>{$('cd'+(i+1)).innerHTML=`
+  <div style="padding:46px 44px">
+    <div class="lbl mono">WORKS WITH</div>
+    <div style="font-size:${n.length>14?50:56}px;font-weight:800;letter-spacing:-.02em;margin-top:22px;line-height:1.1">${n}</div>
+    <div class="mono" style="position:absolute;left:44px;bottom:42px;font-size:27px;color:var(--g)">${f}</div>
+  </div>
+  <svg class="ok" style="right:36px;top:38px" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#7CF2A0"/><path d="M13 22.5 L19.5 29 L31 16" fill="none" stroke="#08090E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;});
+
+const feats=[
+  ['Questions get answers, not edits','files change only when you ask for work'],
+  ['“Done” comes with proof','the output of a command it just ran'],
+  ['Big jobs become checked tickets','each result verified before it counts'],
+  ['Next session picks up where you stopped','HANDOFF.md · TODO.md · DECISIONS.md'],
+];
+feats.forEach(([a,b],i)=>{$('r'+(i+1)).innerHTML=checkSVG+`<div><div class="t">${a}</div><div class="s mono">${b}</div></div>`;});
+
+const roles=[['Planner','plans the ticket'],['Designer','3 mockups first'],['Builder','writes the code'],['Tester','proves it fails, then passes'],['Reviewer','checks by risk']];
+const NX=i=>170+i*330, NY=470;
+let pipeHTML='';
+roles.forEach(([r,c],i)=>{
+  pipeHTML+=`<div class="node" id="nd${i}" style="left:${NX(i)}px;top:${NY}px">${r}</div>`;
+  pipeHTML+=`<div class="ncap mono" id="nc${i}" style="left:${NX(i)}px;top:${NY+138}px">${c}</div>`;
+  if(i<4) pipeHTML+=`<div class="conn" id="cn${i}" style="left:${NX(i)+260}px;top:${NY+54}px;width:70px"></div>`;
+});
+$('pipe').innerHTML=pipeHTML;
+
+// ---------- timeline ----------
+const T={s1:[0,4.3],s2:[4.2,8.7],s3:[8.6,12.5],s4:[12.4,16.5],s5:[16.4,21.1],s6:[21.0,25.3],s7:[25.2,29.7],s8:[29.6,33.1],s9:[33.0,38.5]};
+const DURATION=38.0;
+
+function scene(id,t){
+  const [a,b]=T[id]; const el=$(id);
+  if(t<a||t>b){el.style.opacity=0;el.style.visibility='hidden';return false;}
+  el.style.visibility='visible';
+  const i=eo(p(t,a,a+.5)), o=eio(p(t,b-.45,b));
+  const last=id==='s9';
+  el.style.opacity=last?i:i*(1-o);
+  el.style.transform=`scale(${1.035-.035*i+(last?0:.05*o)})`;
+  el.style.filter=(!last&&o>0.02)?`blur(${o*10}px)`:(i<.98?`blur(${(1-i)*8}px)`:'none');
+  return true;
+}
+
+function renderAt(t){
+  // background
+  $('grid').style.transform=`translate(${(t*14)%48}px,${(t*9)%48}px)`;
+  const warn=p(t,2.6,3.2)*(1-p(t,8.2,8.9)); // red mood during problem
+  const ga=$('glowA'), gb=$('glowB');
+  ga.style.background=`radial-gradient(circle, rgba(${Math.round(lerp(61,255,warn))},${Math.round(lerp(220,90,warn))},${Math.round(lerp(132,90,warn))},${.16+.06*Math.sin(t*.8)}) 0%, transparent 62%)`;
+  ga.style.left=(260+Math.sin(t*.35)*260-550)+'px'; ga.style.top=(240+Math.cos(t*.3)*160-550)+'px';
+  gb.style.background=`radial-gradient(circle, rgba(110,120,255,${.13}) 0%, transparent 60%)`;
+  gb.style.left=(1650+Math.cos(t*.28)*220-550)+'px'; gb.style.top=(820+Math.sin(t*.33)*180-550)+'px';
+
+  // corner brand
+  const cv=eo(p(t,12.6,13.3))*(1-p(t,32.8,33.3));
+  st($('corner'),{o:cv*.85,x:(1-cv)*-20});
+
+  // flash on logo hit
+  $('flash').style.opacity=.22*Math.max(0,1-Math.abs(t-9.45)/.25)*(t>9.2?1:0);
+
+  // ---- S1
+  if(scene('s1',t)){
+    rise($('c1a'),t,.15,.6);
+    const sw=eo(p(t,2.75,3.15));
+    $('c1a').style.opacity=Math.min(+$('c1a').style.opacity,1-sw);
+    st($('c1b'),{o:sw,y:(1-sw)*40,b:(1-sw)*6});
+    rise($('term1'),t,.05,.7,70);
+    const d1=type($('t1a'),'fix the login bug',t,.55,19);
+    cursor($('k1a'),t,t<1.6);
+    $('p1b').style.opacity=t>1.65?1:0;
+    type($('t1b'),'Done! All tests pass ✓',t,1.75,34);
+    cursor($('k1b'),t,t>1.65&&t<2.6);
+    const sk=eo(p(t,2.55,2.85));
+    $('strike1').style.transform=`scaleX(${sk})`; $('strike1').style.opacity=sk>0?1:0;
+    $('t1b').style.color=sk>0.5?'#7A5A5E':'';
+    $('p1c').style.opacity=t>3.05?1:0;
+    type($('t1c'),'show me the output?',t,3.1,24);
+    cursor($('k1c'),t,t>3.05);
+    const sh=t>2.6&&t<3.0?Math.sin(t*90)*10*(1-p(t,2.6,3.0)):0;
+    $('term1').style.transform+=` translateX(${sh}px)`;
+  }
+
+  // ---- S2
+  if(scene('s2',t)){
+    [[4.45],[5.25],[6.05]].forEach(([a],i)=>{
+      const k=eo5(p(t,a,a+.5));
+      const w=$('w'+(i+1));
+      w.style.transform=`translateY(${(1-k)*110}%)`;
+      const an=eo(p(t,a+.25,a+.75));
+      st($('a'+(i+1)),{o:an,x:(1-an)*-30});
+      const dim=eo(p(t,7.0,7.5));
+      $('b'+(i+1)).style.opacity=1-dim*.8;
+    });
+    rise($('better'),t,7.25,.6,30);
+  }
+
+  // ---- S3
+  if(scene('s3',t)){
+    const c=eio(p(t,8.7,9.5)), pa=eio(p(t,8.85,9.45)), u=eo(p(t,9.3,9.6));
+    $('L1c').style.strokeDashoffset=1-c; $('L1p').style.strokeDashoffset=1-pa; $('L1u').style.strokeDashoffset=1-u;
+    const ls=back(p(t,8.6,9.4));
+    $('logoWrap').style.transform=`scale(${.6+.4*ls}) rotate(${(1-eo(p(t,8.6,9.6)))*-40}deg)`;
+    [...$('word').children].forEach((s,i)=>{const k=back(p(t,9.45+i*.045,9.95+i*.045));const ko=p(t,9.45+i*.045,9.75+i*.045);
+      s.style.transform=`translateY(${(1-k)*70}px)`;s.style.opacity=ko;});
+    rise($('tag'),t,10.35,.7,30);
+  }
+
+  // ---- S4
+  if(scene('s4',t)){
+    rise($('h4'),t,12.55,.6,40);
+    [0,1,2].forEach(i=>{const a=13.0+i*.22;const k=back(p(t,a,a+.7));const ko=p(t,a,a+.35);
+      st($('cd'+(i+1)),{o:ko,y:(1-k)*120,s:.92+.08*k});
+      const ok=back(p(t,a+.55,a+.95)); $('cd'+(i+1)).querySelector('.ok').style.transform=`scale(${ok})`;});
+  }
+
+  // ---- S5
+  if(scene('s5',t)){
+    rise($('h5'),t,16.55,.6,40);
+    [16.95,17.75,18.55,19.35].forEach((a,i)=>{
+      const r=$('r'+(i+1)); const k=eo(p(t,a,a+.55));
+      st(r,{o:k,x:(1-k)*-50});
+      const svg=r.querySelector('svg'); svg.style.transform=`scale(${back(p(t,a,a+.5))})`;
+      svg.querySelector('.ck').style.strokeDashoffset=1-eo(p(t,a+.2,a+.55));
+    });
+  }
+
+  // ---- S6
+  if(scene('s6',t)){
+    rise($('h6'),t,21.15,.6,40);
+    const t0=22.1, t1=24.1;
+    roles.forEach((_,i)=>{
+      const a=21.45+i*.12; const k=back(p(t,a,a+.55));
+      const nd=$('nd'+i); st(nd,{o:p(t,a,a+.3),y:(1-k)*60});
+      const hit=t0+(t1-t0)*i/4; const lit=eo(p(t,hit-.05,hit+.25));
+      nd.style.borderColor=lit>0?`rgba(124,242,160,${.3+.7*lit})`:'#2A2F42';
+      nd.style.background=`rgba(124,242,160,${.12*lit})`;
+      nd.style.boxShadow=`0 0 ${50*lit}px rgba(124,242,160,${.25*lit})`;
+      nd.style.color=lit>.5?'#CFFBDD':'';
+      st($('nc'+i),{o:p(t,hit,hit+.35),y:(1-eo(p(t,hit,hit+.4)))*16});
+      if(i<4){const c=$('cn'+i); c.style.transform=`scaleX(${eo(p(t,a+.2,a+.5))})`;
+        const passed=p(t,hit+.1,hit+(t1-t0)/4); c.style.background=`linear-gradient(90deg,#7CF2A0 ${passed*100}%,#2A2F42 ${passed*100}%)`;}
+    });
+    const pk=p(t,t0,t1); const px=NX(0)+130+pk*(NX(4)-NX(0));
+    const pv=t>t0-.15&&t<t1+.35?Math.min(p(t,t0-.15,t0),1-p(t,t1,t1+.35)):0;
+    st($('pulse'),{o:pv,x:px-15,y:NY+56-15,s:.8+.25*Math.sin(t*14)});
+    const g=back(p(t,24.2,24.8)); st($('guard'),{o:p(t,24.2,24.5),y:(1-g)*40,s:.94+.06*g});
+  }
+
+  // ---- S7
+  if(scene('s7',t)){
+    rise($('h7'),t,25.35,.6,40);
+    rise($('st1'),t,25.65,.6,60); rise($('st2'),t,25.95,.6,60);
+    const c1=eo(p(t,25.75,26.75)); $('n1').textContent=Math.round(36*c1)+'%';
+    const c2=eo(p(t,26.05,27.05)); $('n2').textContent=Math.round(56*c2)+'–'+Math.round(80*c2)+'%';
+    const g1=eo(p(t,27.4,27.9)), g2=eo(p(t,27.85,28.35));
+    st($('f1'),{o:g1,x:(1-g1)*-30}); st($('f2'),{o:g2,x:(1-g2)*-30});
+    // numbers cool down from red to muted once fixed
+    $('n1').style.color=g1>.5?'#C05656':''; $('n2').style.color=g2>.5?'#C05656':'';
+  }
+
+  // ---- S8
+  if(scene('s8',t)){
+    rise($('h8'),t,29.75,.6,40);
+    [30.05,30.3].forEach((a,i)=>{const k=back(p(t,a,a+.7));st($('pk'+(i+1)),{o:p(t,a,a+.35),y:(1-k)*110,s:.94+.06*k});});
+  }
+
+  // ---- S9
+  if(scene('s9',t)){
+    rise($('term2'),t,33.05,.6,60);
+    type($('t9a'),'claude plugin marketplace add Nazhra05/Super-set',t,33.35,46);
+    cursor($('k9a'),t,t<34.5);
+    $('p9b').style.opacity=t>34.5?1:0;
+    type($('t9b'),'claude plugin install app-project-workflow@super-set',t,34.55,48);
+    cursor($('k9b'),t,t>34.5&&t<35.75);
+    const l3=eo(p(t,35.75,36.0)); st($('l9c'),{o:l3,x:(1-l3)*-20});
+    const e=back(p(t,35.9,36.6));
+    st($('endLogo'),{o:p(t,35.9,36.2),y:(1-e)*60,s:.9+.1*e});
+    const lc=eio(p(t,35.95,36.6));
+    $('L2c').style.strokeDashoffset=1-lc;$('L2p').style.strokeDashoffset=1-lc;$('L2u').style.strokeDashoffset=1-eo(p(t,36.3,36.6));
+    rise($('url'),t,36.35,.55,30); rise($('mit'),t,36.6,.55,20);
+    // final fade
+    const f=p(t,37.4,38.0); $('stage').style.filter=f>0?`brightness(${1-f})`:'none';
+  } else $('stage').style.filter='none';
+}
+window.renderAt=renderAt; window.DURATION=DURATION;
+
+// live preview: open in a browser to watch it loop
+if(!window.__RENDER__){const s=performance.now();(function loop(){renderAt(((performance.now()-s)/1000)%DURATION);requestAnimationFrame(loop)})();}
+</script>
+</body>
+</html>
