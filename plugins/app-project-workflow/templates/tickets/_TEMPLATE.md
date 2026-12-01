@@ -14,7 +14,7 @@
 One paragraph: what must be different after this ticket, and why.
 
 ## Context
-Only what the agent needs: file paths and line ranges, relevant pitfalls from `CLAUDE.md`, `DECISIONS.md` refs. Subagents do not see the conversation.
+Only what the agent needs: file paths and line ranges, relevant pitfalls from `CLAUDE.md`, `DECISIONS.md` refs, and at most 2 to 3 distilled rules from `.vault-cache/` when an external Agent Vault is configured (project docs always override vault rules, W-11). Subagents do not see the conversation.
 
 ## Allow
 One glob per line in backticks (relative to the repo root). Anything outside is a violation for `tools/guard.sh`.
@@ -42,6 +42,7 @@ Each line runs in the worktree through `tools/verify.sh`. Exit 0 = pass.
 - Diff summary:
 - Verify output:
 - Inbox findings:
+- Vault inbox candidate (only for recurring cross-project mistakes, optional):
 - Mutation/red-green (auth/security logic):
 - Red evidence per new E2E assertion (E2E tickets):
 

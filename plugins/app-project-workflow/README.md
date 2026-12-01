@@ -94,13 +94,14 @@ Setup explains these and offers **Quick defaults (Recommended)** or **Customize 
 | Tickets sized to about 60% of the agent turn limit | Cut-off agents leave no report | `tickets/_TEMPLATE.md`, W-07 |
 | Docs in English or Bahasa Indonesia; code and commits in English; common terms in one form | Readable docs, one language for code | `CLAUDE.md` rule 8, "Terms" |
 | Proven guard presets for Jest/Vitest/Playwright, `node:test`, `pytest`, PHPUnit/Pest, Go, Rust | Only patterns proven fail-first to catch weakened tests | `tools/workflow.conf` |
+| Optional external Agent Vault with two-tier retrieval (off by default) | Reuse proven cross-project lessons without bloating context or polluting team git history | `tools/vault.sh`, `reference/vault.md`, W-11 |
 
 ## What lands in the project
 - Docs: `PRD.md`, `ARCHITECTURE.md`, `CLAUDE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/_TEMPLATE.md`, in English or Indonesian.
 - `.claude/agents/`: router, scoper, worker, tester, reviewer, Explore.
 - `.claude/skills/`: `verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`.
 - `.claude/settings.json`: Read deny for `.env` files, status line.
-- `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`, `statusline.js`.
+- `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`, `vault.sh` (optional external Agent Vault sync/init), `statusline.js`.
 
 ## Requirements
 - Git and Node.js.
@@ -108,13 +109,13 @@ Setup explains these and offers **Quick defaults (Recommended)** or **Customize 
 - One repo or several: `tools/workflow.conf` lists each repo with its alias, path, working branch, and optional per-repo install command.
 
 ## Status
-Version 0.6. Setup (`adopt`, `bootstrap`) tested end to end on sample projects on Windows (Git Bash); automated tool and parity tests live in `Super-set/tests/` and run in GitHub Actions across Ubuntu, macOS, and Windows. Still needs manual field reports for interactive desktop app sessions and live `upgrade` runs. Reports welcome: see [Contributing](../../CONTRIBUTING.md).
+Version 0.7. Setup (`adopt`, `bootstrap`) tested end to end on sample projects on Windows (Git Bash); automated tool and parity tests live in `Super-set/tests/` and pass in GitHub Actions across Ubuntu, macOS, and Windows. Still needs manual field reports for interactive desktop app sessions and live `upgrade` runs. Reports welcome: see [Contributing](../../CONTRIBUTING.md).
 
 ## Layout of this plugin
 ```
 .claude-plugin/   plugin.json
 skills/           adopt, bootstrap, upgrade
-reference/        setup-interview.md, prd.md, architecture.md, install-steps.md
+reference/        setup-interview.md, prd.md, architecture.md, vault.md, install-steps.md
 scripts/          stage.sh (copies setup material and plugin.json into the project)
 templates/        everything copied into a project (English docs)
 templates/id/     the docs in Indonesian

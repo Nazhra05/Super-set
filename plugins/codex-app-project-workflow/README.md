@@ -65,12 +65,13 @@ Setup explains these and asks which to change; afterwards, change them in the fi
 | Tickets sized to about 60% of the agent turn limit | Cut-off agents leave no report | `tickets/_TEMPLATE.md`, W-07 |
 | Docs in English or Bahasa Indonesia; code and commits in English; common terms in one form | Readable docs, one language for code | `AGENTS.md` rule 8, "Terms" |
 | Proven guard presets for Jest/Vitest/Playwright, `node:test`, `pytest`, PHPUnit/Pest, Go, Rust | Only patterns proven fail-first to catch weakened tests | `tools/workflow.conf` |
+| Optional external Agent Vault with two-tier retrieval (off by default) | Reuse proven cross-project lessons without bloating context or polluting team git history | `tools/vault.sh`, `reference/vault.md`, W-11 |
 
 ## What lands in the project
 - Docs: `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/_TEMPLATE.md`, in English or Indonesian.
 - `.codex/agents/`: `scoper.md`, `worker.md`, `tester.md`, `reviewer.md`, `Explore.md`.
 - `.codex/skills/`: `router`, `verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`.
-- `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`.
+- `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`, `vault.sh` (optional external Agent Vault sync/init).
 
 ## Requirements
 - Git and OpenAI Codex CLI (`codex`).
@@ -80,7 +81,7 @@ Setup explains these and asks which to change; afterwards, change them in the fi
 ```
 plugin.json       Plugin manifest
 skills/           codex-app-adopt, codex-app-bootstrap, codex-app-upgrade
-reference/        setup-interview.md, prd.md, architecture.md, install-steps.md
+reference/        setup-interview.md, prd.md, architecture.md, vault.md, install-steps.md
 scripts/          stage.sh (copies setup material and plugin.json into the project)
 templates/        everything copied into a project (English docs)
 templates/id/     the docs in Indonesian

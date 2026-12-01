@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (2026-12-01)
+- Added optional external Agent Vault integration (`W-11`) with two-tier anti-bloat retrieval and Failure-Driven Vaulting:
+  - Added `tools/vault.sh` (`sync`, `status`, `link <dir>`, `init <dir> [--link]`, `inbox <domain> <issue> [context] [idea]`) reading `AGENT_VAULT_PATH` or gitignored `tools/workflow.local.conf` (`VAULT_PATH`). Exits `0` quietly when unconfigured; `sync` mirrors only `*.md` files read-only into gitignored `.vault-cache/` (excluding hidden dot-dirs, `node_modules`, `_wt`, and `.env`); `init` creates only three empty scaffold files (`index.md`, `_TEMPLATE.md`, `_INBOX.md`) outside the repo without overwriting existing files; `inbox` appends one formatted note exclusively to `<vault>/_INBOX.md` after explicit owner approval while keeping active vault rules 100% read-only.
+  - Added `reference/vault.md` and three opt-in setup choices in `setup-interview.md` and `upgrade` (Skip for now [Recommended for first-time users], Connect an existing external vault, or Initialize a minimal external starter vault).
+  - Updated `router.md`, `scoper.md`, `reviewer.md`, `WORKFLOW.md` (EN/ID), `DECISIONS.md` (EN/ID), `tickets/_TEMPLATE.md` (EN/ID), and `.gitignore` templates: router syncs once at session start, `scoper` distills at most 2 to 3 matching rules into `tickets/<ID>.md` `## Context` (project docs always override vault rules), and agents never write silently to the external vault (proposing at most a 1-line `_INBOX.md` candidate instead).
+  - Added cross-OS automated tests for `vault.sh` in `tests/test-tools.sh` and parity/staging checks in `tests/test-parity.sh`.
+
 ## 0.6.0 (2026-12-01)
 - Temporarily removed the UI design flow (`DESIGN.md`, `designer` agent, `ui-design` skill, `reference/design.md`, and `taste-skill`/`agent-browser` integration from 0.5.0) so UI design can be replanned separately with stronger upfront architecture.
 - Hardened `tools/guard.sh`, `tools/verify.sh`, and `tools/workflow.conf`: accurate POSIX glob matching (`*` vs `**` and literal bracket paths), empty Allow rejection, skip-marker checks on newly created untracked test files, test-only assertion diff counting, fail on missing/empty `verify` blocks with optional `VERIFY_TIMEOUT`, 5 proven framework presets (`node:test`, `pytest`, PHPUnit/Pest, Go, Rust), and `.gitignore` exceptions for `!.env.example` / `!.env.template`.

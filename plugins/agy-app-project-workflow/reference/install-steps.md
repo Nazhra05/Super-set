@@ -11,7 +11,7 @@ List every file the setup will create or change in the project, marked `new` or 
 | `PRD.md` | `TEMPLATES/PRD.md` or `TEMPLATES/id/PRD.md`; not installed when `adopt` keeps an existing PRD (`reference/prd.md`) |
 | `ARCHITECTURE.md` | `TEMPLATES/ARCHITECTURE.md` or `TEMPLATES/id/ARCHITECTURE.md`; not installed when `adopt` keeps an existing architecture doc (`reference/architecture.md`) |
 | `tickets/_TEMPLATE.md` | `TEMPLATES/tickets/_TEMPLATE.md` or `TEMPLATES/id/tickets/_TEMPLATE.md` |
-| `tools/wt.sh`, `tools/guard.sh`, `tools/verify.sh`, `tools/env-guard.js`, `tools/workflow.conf` | `TEMPLATES/tools/` |
+| `tools/wt.sh`, `tools/guard.sh`, `tools/verify.sh`, `tools/vault.sh`, `tools/env-guard.js`, `tools/workflow.conf` | `TEMPLATES/tools/` |
 | `.agents/agents/{scoper,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.agents/agents/` |
 | `.agents/skills/router/SKILL.md` | `TEMPLATES/.agents/skills/router/SKILL.md` |
 | `.agents/skills/` (5 discipline skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.agents/skills/`, copied unchanged |
@@ -32,11 +32,14 @@ If a file with the same path already exists, never replace it. Merge instead:
 3. Check none is left: `bash -c 'grep -rn "{{" AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md ARCHITECTURE.md tickets/_TEMPLATE.md tools/ .agents/agents/ .agents/skills/router/ .agents/hooks.json'` must print nothing.
 4. Ensure LF line endings and execute bits on scripts: `bash -c "chmod +x tools/*.sh && grep -c $'\r' tools/*.sh tools/workflow.conf"` must print 0 for each file. On Windows the file system does not store the execute bit, so when the scripts are committed also run `git update-index --chmod=+x tools/*.sh`; otherwise macOS and Linux clones get non-executable scripts.
 5. Create `{{SESSION_REPORT_DIR}}` if it does not exist.
+6. Optional external Agent Vault (only if the owner opted in during the interview; see `.workflow-setup/reference/vault.md`): run `bash tools/vault.sh link "<path>"` for an existing vault, or `bash tools/vault.sh init "<path>" --link` after the owner explicitly confirms the external folder path, then run `bash tools/vault.sh sync`. Never commit `tools/workflow.local.conf` or `.vault-cache/`.
 
 ## 3. `.gitignore` lines (in the repo that contains the project root)
 ```
 _wt/
 .workflow-setup/
+.vault-cache/
+tools/workflow.local.conf
 .env*
 !.env.example
 !.env.template
@@ -53,6 +56,7 @@ Run with `bash` from the project root, with a throwaway ticket. Use a repo alias
 5. `bash tools/verify.sh _wt/SMOKE-<alias> tickets/SMOKE.md` must print `exit=0`.
 6. `bash tools/wt.sh rm <alias> SMOKE` must refuse (uncommitted `SMOKE.txt`). Then `bash -c "WT_DISCARD=1 ./tools/wt.sh rm <alias> SMOKE"` must print `Deleted branch t/SMOKE` (the branch has no commits, so `branch -d` succeeds).
 7. Delete `tickets/SMOKE.md`. Confirm `git worktree list` no longer shows it and `_wt/` is empty.
+8. Run `bash tools/vault.sh status` and `bash tools/vault.sh sync` (both must exit 0 cleanly, either printing `not configured` or synced markdown file count).
 
 Quote the real output of each step in the report. If a step fails, use `systematic-debugging`; do not edit the tools to make the smoke test pass without telling the owner why.
 

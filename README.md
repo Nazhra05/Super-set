@@ -10,7 +10,7 @@ You run one setup command in your project. It interviews you, writes a few plain
 
 | You are making... | Claude Code | Google Antigravity | OpenAI Codex | What you get |
 |---|---|---|---|---|
-| An app, website, API, or any software project | [`app-project-workflow`](plugins/app-project-workflow/README.md) | [`agy-app-project-workflow`](plugins/agy-app-project-workflow/README.md) | [`codex-app-project-workflow`](plugins/codex-app-project-workflow/README.md) | A requirements document (PRD), a concise `ARCHITECTURE.md`, a work board, session notes, upgrade support, and a risk-tiered ticket flow where a planning agent hands work to builder, tester, and reviewer agents, with a guard that catches deleted tests and edits outside the ticket |
+| An app, website, API, or any software project | [`app-project-workflow`](plugins/app-project-workflow/README.md) | [`agy-app-project-workflow`](plugins/agy-app-project-workflow/README.md) | [`codex-app-project-workflow`](plugins/codex-app-project-workflow/README.md) | A requirements document (PRD), a concise `ARCHITECTURE.md`, a work board, session notes, upgrade support, optional external Agent Vault sync (`tools/vault.sh`), and a risk-tiered ticket flow where a planning agent hands work to builder, tester, and reviewer agents, with a guard that catches deleted tests and edits outside the ticket |
 | A video, animation, or motion graphic | [`content-project-workflow`](plugins/content-project-workflow/README.md) | [`agy-content-project-workflow`](plugins/agy-content-project-workflow/README.md) | [`codex-content-project-workflow`](plugins/codex-content-project-workflow/README.md) | A brief, a style guide, a list of every reference, approval steps from storyboard to final render, agents that build, check frames, and research sources, and built-in knowledge about content, motion, and design |
 
 If the result is code that runs, pick the app plugin. If the result is something people watch, pick the content plugin. You can install both; each project uses one.
@@ -92,8 +92,8 @@ All plugins are in version 0.x. What has been tested, and what not yet:
 |---|---|---|---|
 | Setup (`adopt`, `bootstrap`) | Tested end to end on sample projects (`content:bootstrap` not yet) | Validated (manifest, placeholder parity, hook guard); interactive runs not yet tested | Validated (manifest, placeholder parity, `stage.sh`); interactive runs not yet tested |
 | Daily flow (planning agent with helpers) | App flow used in a real project; content flow not yet | Adapted from the proven flow; not yet tried in a real project | Adapted from the proven flow (`codex exec`); not yet tried in a real project |
-| Windows, terminal / shell tools | Tested (Git Bash) | Tested (`env-guard.js` and `bash` tool wrappers) | Tested (`stage.sh` and `bash` tool wrappers) |
-| macOS, Linux | Not yet tested (scripts are written for them) | Not yet tested | Not yet tested |
+| Windows, terminal / shell tools | Tested (Git Bash + CI) | Tested (`env-guard.js`, `bash` tool wrappers, CI) | Tested (`stage.sh`, `bash` tool wrappers, CI) |
+| macOS, Linux | Automated tool and parity tests pass in GitHub Actions CI; interactive runs not yet tested | Automated tool, hook, and parity tests pass in GitHub Actions CI; interactive runs not yet tested | Automated tool and parity tests pass in GitHub Actions CI; interactive runs not yet tested |
 | Desktop app / IDE | Partly tested | Not yet tested | Not yet tested |
 
 Reports from any of the untested cases are very welcome (see Contributing).

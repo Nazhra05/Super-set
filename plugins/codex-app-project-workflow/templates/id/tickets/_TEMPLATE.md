@@ -14,7 +14,7 @@
 Satu paragraf: apa yang harus berbeda setelah ticket ini, dan mengapa.
 
 ## Context
-Hanya yang dibutuhkan agent: path file dan rentang baris, jebakan relevan dari `AGENTS.md`, rujukan `DECISIONS.md`. Subagent tidak melihat percakapan.
+Hanya yang dibutuhkan agent: path file dan rentang baris, jebakan relevan dari `AGENTS.md`, rujukan `DECISIONS.md`, dan maksimal 2 sampai 3 aturan tersaring dari `.vault-cache/` bila Agent Vault eksternal dikonfigurasi (dokumen project selalu menang atas aturan vault, W-11). Subagent tidak melihat percakapan.
 
 ## Allow
 Satu glob per baris dalam backtick (relatif terhadap root repo). Apa pun di luar daftar ini adalah pelanggaran bagi `tools/guard.sh`.
@@ -42,6 +42,7 @@ Setiap baris dijalankan di worktree lewat `bash tools/verify.sh`. Exit 0 = lulus
 - Ringkasan diff:
 - Output verify:
 - Temuan Inbox:
+- Kandidat vault inbox (hanya untuk kesalahan berulang lintas project, opsional):
 - Mutation/red-green (logika auth/keamanan):
 - Bukti merah per assertion E2E baru (ticket E2E):
 

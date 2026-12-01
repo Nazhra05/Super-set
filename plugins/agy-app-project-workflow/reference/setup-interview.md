@@ -5,8 +5,8 @@ Shared by the `adopt` and `bootstrap` skills. Ask with the `ask_question` tool, 
 Reply to the owner in the language they write in. Documents are written in the document language chosen below; code, identifiers, comments, and commits are always English.
 
 Start by explaining the defaults in `.workflow-setup/README.md`, section "Opinionated defaults (and how to change them)", in the owner's language and in plain words, then offer two interview modes:
-1. **Quick defaults (Recommended):** keep all standard workflow defaults (W-01 to W-10, recommended Gemini model defaults, `LAND_MODE=merge`, `docs/sessions` for session reports) and ask only the project-specific facts (name, summary, repos/branch, document language, verified commands, source of truth, PRD, and concise architecture summary). Record each chosen default transparently in the install summary.
-2. **Customize all options:** walk through every table row below, including custom models per role, `LAND_MODE=pr`, custom report folder, and any overrides to W-xx rules (recorded as project decisions D-xx in `DECISIONS.md`).
+1. **Quick defaults (Recommended):** keep all standard workflow defaults (W-01 to W-11, recommended Gemini model defaults, `LAND_MODE=merge`, `docs/sessions` for session reports, external Agent Vault skipped unless you already have one to connect) and ask only the project-specific facts (name, summary, repos/branch, document language, verified commands, source of truth, PRD, and concise architecture summary). Record each chosen default transparently in the install summary.
+2. **Customize all options:** walk through every table row below, including custom models per role, `LAND_MODE=pr`, custom report folder, optional external Agent Vault setup, and any overrides to W-xx rules (recorded as project decisions D-xx in `DECISIONS.md`).
 
 ## Answers to collect, and the placeholder each one fills
 
@@ -29,6 +29,7 @@ Start by explaining the defaults in `.workflow-setup/README.md`, section "Opinio
 | `{{SHARED_RESOURCES}}` | Resources two tickets must not use at once | For example a local database, a dev-server port, an upload folder. "None" is a valid answer. |
 | `{{IRREVERSIBLE_ACTIONS}}` | Project-specific actions that always need approval | For example deploy, production data, merge into the release branch. |
 | `{{SESSION_REPORT_DIR}}` | Folder for router session reports | Default `docs/sessions` inside the project (committed). May be a folder outside the repo, such as a notes vault. |
+| (no placeholder) | Optional external Agent Vault (W-11, see `reference/vault.md`) | Three choices: (1) **Skip for now (Recommended for first-time users)**, leaving `tools/vault.sh` dormant with zero overhead; (2) **Connect an existing external vault** (`bash tools/vault.sh link "<path>"` into gitignored `tools/workflow.local.conf`, or `AGENT_VAULT_PATH`); (3) **Initialize a minimal starter vault outside the repo** (`bash tools/vault.sh init "<path>" --link`, creating only `index.md`, `_TEMPLATE.md`, `_INBOX.md` after explicit owner confirmation of the external path). |
 | `{{ROUTER_MODEL}}`, `{{WORKER_MODEL}}`, `{{TESTER_MODEL}}`, `{{EXPLORE_MODEL}}` | Model tier per role | Offer the defaults below with the recommendation, then ask whether to change any. |
 | `{{EXTRA_DOCS}}` | Other project documents to list in the document map | `adopt`: existing docs found. `bootstrap`: usually none at first. |
 | `{{PITFALLS}}` | Proven pitfalls | Only facts proven by command output. Empty list is fine: write "None yet." |

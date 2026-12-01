@@ -445,5 +445,137 @@ else
   fail=$((fail + 1))
 fi
 
+echo "=== Part 4: vault.sh (optional external Agent Vault, spaces, filtering, precedence) ==="
+VPROJ="$TMP/proj_vault"
+mkdir -p "$VPROJ/tools"
+cp "$SRC/vault.sh" "$VPROJ/tools/"
+
+# 1. Unconfigured vault is dormant (exits 0 without creating .vault-cache)
+assert_ok "vault.sh status exits 0 when unconfigured" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" status
+assert_ok "vault.sh sync exits 0 quietly when unconfigured" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" sync
+if [ ! -d "$VPROJ/.vault-cache" ]; then
+  echo "PASS: unconfigured sync does not create .vault-cache"
+  pass=$((pass + 1))
+else
+  echo "FAIL: unconfigured sync unexpectedly created .vault-cache"
+  fail=$((fail + 1))
+fi
+
+# 2. link rejects nonexistent dir
+assert_fail_match "vault.sh link rejects nonexistent dir" "does not exist" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" link "$TMP/no-such-vault"
+
+# 3. init with spaces in path + --link creates starter files and local conf
+EXT_VAULT="$TMP/My Agent Vault"
+assert_ok "vault.sh init creates starter vault with spaces and links workflow.local.conf" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" init "$EXT_VAULT" --link
+if [ -f "$EXT_VAULT/index.md" ] && [ -f "$EXT_VAULT/_TEMPLATE.md" ] && [ -f "$EXT_VAULT/_INBOX.md" ] && [ -f "$VPROJ/tools/workflow.local.conf" ]; then
+  echo "PASS: starter vault files and tools/workflow.local.conf created"
+  pass=$((pass + 1))
+else
+  echo "FAIL: starter vault files or workflow.local.conf missing"
+  fail=$((fail + 1))
+fi
+
+# 4. Re-running init preserves edited files
+printf '\nCUSTOM_MARKER\n' >> "$EXT_VAULT/index.md"
+assert_ok "vault.sh init does not overwrite existing index.md" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" init "$EXT_VAULT"
+if grep -q "CUSTOM_MARKER" "$EXT_VAULT/index.md"; then
+  echo "PASS: existing index.md preserved across init"
+  pass=$((pass + 1))
+else
+  echo "FAIL: init overwrote existing index.md"
+  fail=$((fail + 1))
+fi
+
+# 5. status reports linked vault
+assert_ok "vault.sh status succeeds for linked vault" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" status
+
+# 6. sync copies markdown only (including paths with spaces) and excludes hidden dirs, node_modules, and .env
+mkdir -p "$EXT_VAULT/ui" "$EXT_VAULT/domain with spaces" "$EXT_VAULT/.git" "$EXT_VAULT/.obsidian" "$EXT_VAULT/node_modules/pkg"
+printf '# UI Index\n' > "$EXT_VAULT/ui/index.md"
+printf '# Macro Spacing\n' > "$EXT_VAULT/ui/macro-spacing.md"
+printf '# Spaced Rule\n' > "$EXT_VAULT/domain with spaces/rule one.md"
+printf '# Hidden Git\n' > "$EXT_VAULT/.git/leak.md"
+printf '# Hidden Obsidian\n' > "$EXT_VAULT/.obsidian/notes.md"
+printf '# Dependency Doc\n' > "$EXT_VAULT/node_modules/pkg/readme.md"
+printf 'SECRET=123\n' > "$EXT_VAULT/.env"
+
+assert_ok "vault.sh sync mirrors markdown files from external vault" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" sync
+if [ -f "$VPROJ/.vault-cache/index.md" ] \
+  && [ -f "$VPROJ/.vault-cache/ui/macro-spacing.md" ] \
+  && [ -f "$VPROJ/.vault-cache/domain with spaces/rule one.md" ] \
+  && [ ! -e "$VPROJ/.vault-cache/.git" ] \
+  && [ ! -e "$VPROJ/.vault-cache/.obsidian" ] \
+  && [ ! -e "$VPROJ/.vault-cache/node_modules" ] \
+  && [ ! -e "$VPROJ/.vault-cache/.env" ]; then
+  echo "PASS: sync copied markdown (with spaces) and excluded hidden dirs, node_modules, and .env"
+  pass=$((pass + 1))
+else
+  echo "FAIL: sync cache contents mismatch"
+  fail=$((fail + 1))
+fi
+
+# 7. sync cleans up deleted files from .vault-cache
+rm -f "$EXT_VAULT/ui/macro-spacing.md"
+assert_ok "vault.sh sync cleans deleted files from cache" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" sync
+if [ ! -e "$VPROJ/.vault-cache/ui/macro-spacing.md" ] && [ -f "$VPROJ/.vault-cache/ui/index.md" ]; then
+  echo "PASS: deleted external rule removed from .vault-cache"
+  pass=$((pass + 1))
+else
+  echo "FAIL: stale file remained in .vault-cache"
+  fail=$((fail + 1))
+fi
+
+# 8. CRLF in tools/workflow.local.conf is handled cleanly
+awk '{printf "%s\r\n", $0}' "$VPROJ/tools/workflow.local.conf" > "$VPROJ/tools/workflow.local.conf.crlf"
+mv "$VPROJ/tools/workflow.local.conf.crlf" "$VPROJ/tools/workflow.local.conf"
+assert_ok "vault.sh sync handles CRLF in tools/workflow.local.conf" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" sync
+
+# 9. AGENT_VAULT_PATH overrides tools/workflow.local.conf
+ENV_VAULT="$TMP/Env Override Vault"
+mkdir -p "$ENV_VAULT"
+printf '# Env Vault\n' > "$ENV_VAULT/index.md"
+printf '# Env Rule\n' > "$ENV_VAULT/env-rule.md"
+assert_ok "AGENT_VAULT_PATH overrides workflow.local.conf" env AGENT_VAULT_PATH="$ENV_VAULT" bash "$VPROJ/tools/vault.sh" sync
+if [ -f "$VPROJ/.vault-cache/env-rule.md" ] && [ ! -e "$VPROJ/.vault-cache/ui/index.md" ]; then
+  echo "PASS: AGENT_VAULT_PATH precedence verified"
+  pass=$((pass + 1))
+else
+  echo "FAIL: AGENT_VAULT_PATH override did not take effect"
+  fail=$((fail + 1))
+fi
+
+# 10. Missing configured path fails loudly
+assert_fail_match "vault.sh sync fails when configured path is missing" "does not exist" env AGENT_VAULT_PATH="$TMP/missing-vault" bash "$VPROJ/tools/vault.sh" sync
+assert_fail_match "vault.sh status fails when configured path is missing" "MISSING" env AGENT_VAULT_PATH="$TMP/missing-vault" bash "$VPROJ/tools/vault.sh" status
+
+# 11. vault.sh inbox (append-only to _INBOX.md, leaves index.md untouched)
+VPROJ_UNCONF="$TMP/proj_vault_unconf"
+mkdir -p "$VPROJ_UNCONF/tools"
+cp "$SRC/vault.sh" "$VPROJ_UNCONF/tools/"
+assert_fail_match "vault.sh inbox fails when unconfigured" "not configured" env -u AGENT_VAULT_PATH bash "$VPROJ_UNCONF/tools/vault.sh" inbox ui "broken button"
+
+idx_before="$(cat "$EXT_VAULT/index.md")"
+assert_ok "vault.sh inbox appends formatted note and removes placeholder" env -u AGENT_VAULT_PATH bash "$VPROJ/tools/vault.sh" inbox ui "Modal close target 24px" "dashboard/settings" "Enforce 44x44px min touch target"
+idx_after="$(cat "$EXT_VAULT/index.md")"
+if grep -q '(ui) Modal close target 24px | dashboard/settings | Enforce 44x44px min touch target' "$EXT_VAULT/_INBOX.md" \
+  && ! grep -q '(None yet.' "$EXT_VAULT/_INBOX.md" \
+  && [ "$idx_before" = "$idx_after" ]; then
+  echo "PASS: vault.sh inbox formatted entry, cleared placeholder, and left index.md untouched"
+  pass=$((pass + 1))
+else
+  echo "FAIL: vault.sh inbox output or index.md integrity mismatch"
+  fail=$((fail + 1))
+fi
+
+# 12. vault.sh inbox creates _INBOX.md when missing and collapses newlines to one bullet
+assert_ok "vault.sh inbox creates missing _INBOX.md and flattens newlines" env AGENT_VAULT_PATH="$ENV_VAULT" bash "$VPROJ/tools/vault.sh" inbox backend $'Missing 422\nstatus check' "api/orders" "Validate error contract"
+if [ -f "$ENV_VAULT/_INBOX.md" ] && grep -q '(backend) Missing 422 status check | api/orders | Validate error contract' "$ENV_VAULT/_INBOX.md"; then
+  echo "PASS: vault.sh inbox created _INBOX.md and sanitized newlines"
+  pass=$((pass + 1))
+else
+  echo "FAIL: vault.sh inbox missing-file creation or newline sanitization failed"
+  fail=$((fail + 1))
+fi
+
 echo "SUMMARY (test-tools.sh): pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

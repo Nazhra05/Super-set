@@ -28,7 +28,7 @@ for (const rel of files) {
 ' "$ROOT"
 
 echo "=== 2. Cross-harness tools parity, bash syntax, and LF check ==="
-for f in guard.sh verify.sh wt.sh workflow.conf; do
+for f in guard.sh verify.sh wt.sh vault.sh workflow.conf; do
   ref="$ROOT/plugins/app-project-workflow/templates/tools/$f"
   if grep -q $'\r' "$ref"; then
     echo "FAIL: CRLF found in $ref" >&2
@@ -59,7 +59,7 @@ for p in "${APP_PLUGINS[@]}"; do
   d="$TMP/$p"
   mkdir -p "$d"
   bash "$st" "$d" >/dev/null
-  for req in plugin.json README.md templates/ARCHITECTURE.md templates/id/ARCHITECTURE.md reference/architecture.md; do
+  for req in plugin.json README.md templates/ARCHITECTURE.md templates/id/ARCHITECTURE.md templates/tools/vault.sh reference/architecture.md reference/vault.md; do
     if [ ! -f "$d/.workflow-setup/$req" ]; then
       echo "FAIL: $p stage.sh did not copy $req" >&2
       exit 1
