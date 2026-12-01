@@ -16,7 +16,7 @@ Rules for this whole skill:
 ## 1. Survey (read-only)
 Confirm the project root with the owner, then collect, with evidence (`path` or command output):
 - **Repos:** `git rev-parse --show-toplevel`, `git status --short`, `git branch -a`, `git remote -v`, and nested repos (`find . -maxdepth 3 -name .git -not -path '*/node_modules/*'`). Note dirty trees; do not touch them.
-- **Existing agent setup:** `AGENTS.md` (root and nested), `CLAUDE.md`, `.codex/`, `.agents/`, `.claude/`. List name clashes with the role prompts (`worker`, `tester`, `reviewer`, `Explore`) and the six skills (`router` plus the five discipline skills).
+- **Existing agent setup:** `AGENTS.md` (root and nested), `CLAUDE.md`, `.codex/`, `.agents/`, `.claude/`. List name clashes with the five role prompts (`scoper`, `worker`, `tester`, `reviewer`, `Explore`) and the six skills (`router` plus the five discipline skills).
 - **Work tracking and decisions:** any TODO, backlog, roadmap, changelog, ADR, or decision files.
 - **Product docs and behaviour:** any PRD, spec, or feature list; routes or endpoints, pages or screens, CLI commands, and test names that show what the app does.
 - **Stack and commands:** `package.json` scripts, `composer.json`, `pyproject.toml`, `Makefile`, CI config. Candidate test, lint, type-check, build, install commands per repo.
@@ -36,8 +36,8 @@ Follow `.workflow-setup/reference/setup-interview.md`. Offer what the survey fou
 - Whether existing TODO items should be imported into the `TODO.md` Inbox (default: yes, imported as Inbox, never executed).
 - Which existing docs to list in the document map.
 
-## 5. Product requirements (PRD) and UI design setup
-Follow `.workflow-setup/reference/prd.md`, section "Adopt": keep an existing PRD or draft one from what is built, and let the owner confirm each requirement. Then follow `.workflow-setup/reference/design.md`, section "Adopt": survey existing UI tokens/components and `references/`, prepare `DESIGN.md`, and check whether `agent-browser` is installed.
+## 5. Product requirements (PRD) and architecture summary
+Follow `.workflow-setup/reference/prd.md`, section "Adopt": keep an existing PRD or draft one from what is built, and let the owner confirm each requirement. Then follow `.workflow-setup/reference/architecture.md`, section "Adopt": keep an existing architecture doc or draft a concise `ARCHITECTURE.md` from observed files and let the owner confirm.
 
 ## 6. Map existing content into the templates
 - Existing instructions: each rule goes to the matching section of `AGENTS.md`. A rule that conflicts with the workflow becomes a question for the owner, or a project decision `D-01...` in `DECISIONS.md` that overrides a W-xx entry, with the reason.

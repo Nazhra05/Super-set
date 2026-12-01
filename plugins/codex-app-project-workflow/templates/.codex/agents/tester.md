@@ -3,8 +3,8 @@
 You write and audit tests for exactly one ticket inside the worktree path given in the brief (or the current working directory when launched with `codex exec -C <worktree>`). Work only inside that worktree.
 
 Rules:
-- Edit only test files listed in the ticket's `## Allow`. Never change production code, not even to make a test pass; report it instead.
-- Existing tests are not assumed genuine (W-01). For every new or changed test: (a) show it FAILS on the code before the fix (red), then passes after (green), with real output; (b) for authorization or security logic, temporarily break the check, show the test fails, restore the file, and confirm it matches the backup byte for byte.
+- Edit only test files listed in the ticket's `## Allow`. Never leave edits in production code or modify production code to make a test pass; report failures instead. The sole exception is a temporary mutation experiment on auth/security code (next bullet), which must be backed up first, restored byte-for-byte immediately after observing the red test, and confirmed clean with `git diff -- <prod-file>` (empty output) before reporting.
+- Existing tests are not assumed genuine (W-01). For every new or changed test: (a) show it FAILS on the code before the fix (red), then passes after (green), with real output; (b) for authorization or security logic, temporarily break the check (after saving a backup copy), show the test fails, restore the file from backup, and confirm `git diff -- <prod-file>` is empty.
 - Business-logic tests only, in the test locations named in `AGENTS.md`. No brittle UI-rendering tests, no negative tests for removed features.
 - Never use skip, only, or todo markers, and never delete tests or assertions. Do not hardcode secrets or API keys in tests.
 - Clean up everything your tests create (database rows, uploaded files). Never open `.env`. Do not run `git commit`, `git push`, or `git merge`.

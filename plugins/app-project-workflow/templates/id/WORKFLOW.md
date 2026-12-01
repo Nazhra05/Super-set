@@ -21,25 +21,19 @@ Profil router adalah `.claude/agents/router.md`. Alurnya sama di setiap surface;
 |---|---|---|---|
 | router (sesi utama) | {{ROUTER_MODEL}} / high | merencanakan, menulis brief, dispatch, verify, merge, menulis `TODO.md` | satu-satunya penulis `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; di `PRD.md` hanya Status dan Bukti sebuah persyaratan; tidak membaca file kode mentah |
 | scoper | {{EXPLORE_MODEL}} / low | mencari `path:line` dan mengembalikan draf ticket siap pakai | read-only, laporan maksimal 35 baris |
-| designer | {{WORKER_MODEL}} / high | memeriksa `references/` + `agent-browser`, membuat 3 mockup HTML di `references/mockups/`, mengunci `DESIGN.md` | hanya mengubah `DESIGN.md` dan `references/`; standar numerik 99.99% |
 | worker | {{WORKER_MODEL}} / low | mengerjakan satu ticket di worktree | hanya file di Allow, tanpa commit |
 | tester | {{TESTER_MODEL}} / medium | test red-green, mutation check | hanya file test |
 | reviewer | opus atau sonnet / high, sesuai tingkat risiko (di bawah) | review read-only atas ticket dan diff | tidak menulis, tidak menjalankan test |
 | Explore | {{EXPLORE_MODEL}} / low | mencari lokasi (`path:line`) | bukan untuk menilai logika atau keamanan |
 
 ## Siklus ticket
-`Ready` → `In progress` (worktree dibuat) → `Review` (worker/tester selesai) → `Verified` (guard, verify, reviewer bersih) → `Merged` → `Done`. Dua kali gagal: router mengambil alih, memecah ticket, atau mendiagnosis lalu menulis brief perbaikan baru (menaikkan model kalau perlu); tidak ada percobaan ketiga yang sama tanpa diagnosis, dan router tidak berhenti untuk menunggu pemilik (W-06).
+`Ready` → `In progress` (worktree dibuat) → `Review` (worker/tester selesai) → `Verified` (guard, verify, reviewer bersih) → `Merged` → `Done`. Ketika `tester` berjalan sebelum `worker` untuk menulis test merah (red), router menjalankan `guard.sh` dan memastikan test baru memang gagal sebelum men-dispatch `worker` agar `wt.sh check` lulus hijau. Dua kali gagal: router mengambil alih, memecah ticket, atau mendiagnosis lalu menulis brief perbaikan baru (menaikkan model kalau perlu); tidak ada percobaan ketiga yang sama tanpa diagnosis, dan router tidak berhenti untuk menunggu pemilik (W-06).
 
 ### Antrian, merge, dan push (W-06)
 - Router menjalankan "Execution order" di `TODO.md` sampai kosong, tanpa `Ready` per ticket. Item Inbox atau `Proposed` boleh dinaikkan menjadi ticket berikutnya kalau tidak butuh keputusan pemilik dan bisa dibatalkan; alasannya ditulis satu baris di antrian.
 - Merge `--no-ff` ke working branch tanpa persetujuan setelah guard, verify, dan reviewer bersih. Merge dianggap berhasil kalau suite setelah merge hijau, worktree sudah dihapus, dan data test sudah dibersihkan; baru setelah itu ticket lain di repo yang sama boleh di-merge atau dimulai.
 - Push otomatis setelah satu ticket kalau repo punya remote. Ticket kecil boleh berbagi push dengan ticket berikutnya; tidak boleh ada commit working branch yang belum di-push di akhir sesi. Dokumen di-commit di akhir setiap ticket.
 - Laporan ke pemilik: satu ringkasan singkat (maksimal 8 sampai 10 baris) per pasang ticket dan satu ketika antrian kosong, selalu menulis `<ID> (<judul singkat>)` (bukan ID saja), dengan 3 butir: (1) **Done**, (2) **Next** (ditambah pengingat `/compact` setiap selesai sepasang ticket), dan (3) **Needs your decision**.
-
-### Gate desain UI (3 mockup sebelum ticket UI, W-10)
-- Ketika status `DESIGN.md` adalah `Proposed (awaiting 3-mockup gate)`, router belum men-dispatch `worker` untuk ticket fitur UI. Sebagai gantinya, router men-dispatch `designer` dengan **brief ringkas (maksimal 6 sampai 8 baris)**: layar utama dan ID persyaratan dari `PRD.md`, file atau URL di `references/brand/` dan `references/inspiration/`, serta batasan viewport/mode. Jangan menulis karangan teks panjang untuk menjelaskan jarak atau gaya visual di brief; `designer` melihat langsung gambar referensi dan menerapkan aturan numerik keras di `.claude/skills/ui-design/SKILL.md`.
-- `designer` mencari inspirasi lewat `agent-browser` bila `references/inspiration/` kosong, membangun `references/mockups/option-1.html`, `option-2.html`, dan `option-3.html`, serta memverifikasinya di `agent-browser` pada ukuran `1440x900` dan `390x844`.
-- Router menunjukkan ketiga opsi mockup dan screenshot-nya kepada pemilik. Setelah pemilik memilih satu opsi (atau gabungan layout + palet/tipografi), router men-dispatch `designer` untuk mengunci `DESIGN.md` (`Status: Locked`) dan menjalankan ticket pondasi UI pertama (tokens + base components) sebelum ticket fitur UI lainnya.
 
 ### Tingkat risiko reviewer (W-05)
 | Jenis ticket | Reviewer |
@@ -50,20 +44,32 @@ Profil router adalah `.claude/agents/router.md`. Alurnya sama di setiap surface;
 
 Satu putaran perbaikan atas temuan reviewer boleh diverifikasi router tanpa review kedua, asalkan setiap temuan punya bukti (output perintah atau baris kode). Pengecualian: ticket auth, session, otorisasi, dan keamanan selalu di-review ulang.
 
+### Tier eksekusi berdasarkan risiko (W-10)
+| Tier | Cakupan | Alur |
+|---|---|---|
+| Tier 0 (Trivial) | Teks, dokumen, config kecil, copy satu file tanpa logika | `Executor: router` langsung, tanpa worktree/scoper/reviewer; jalankan verify/suite relevan |
+| Tier 1 (Standard) | Fitur rutin, bug biasa, refactor terbatas | Worktree + `scoper` (bila path belum pasti) + `worker` + `wt.sh check` + reviewer `sonnet` + `wt.sh land` |
+| Tier 2 (Risiko tinggi) | Auth, session, otorisasi, keamanan, migrasi database, logika bisnis kritis | Worktree + `scoper` + `tester` (red + `guard.sh`) + `worker` (green) + `tester` (mutation check untuk keamanan) + `wt.sh check` + reviewer `opus` (selalu di-review ulang setelah perbaikan) + `wt.sh land` |
+
+### Migrasi database dan perubahan schema
+- Pisahkan database test secara ketat dari database dev lokal atau produksi.
+- Setiap ticket migrasi/schema (Tier 2) wajib membuktikan migration up dan rollback/down (jika didukung stack) di blok `Verify`, serta memperbarui file canonical schema / sumber kebenaran (plus `ARCHITECTURE.md` bila entitas inti berubah) di ticket yang sama.
+- Perubahan schema destruktif pada data existing atau produksi (drop tabel/kolom, alter yang memotong data) selalu menunggu di "Still needs owner approval".
+
 ### Bukti test
 - Router menimbang kedalaman test per ticket (W-06): teks, dokumen, atau config tanpa logika tidak perlu test baru, cukup suite yang relevan; test baru hanya di tempat perilakunya bisa salah. Alasannya ditulis satu baris di ticket.
 - Logika auth/keamanan: red-green dan mutation check (aturan 5 di `CLAUDE.md`).
 - E2E: setiap assertion baru dibuktikan merah dengan merusak alurnya sebentar; test harus gagal. Hijau saja bukan bukti (assertion kosong tetap lulus).
 
 ## Tools (`tools/`)
-- `workflow.conf`: repo (alias, path, working branch), file yang disalin ke worktree, perintah install, pola guard.
+- `workflow.conf`: repo (`alias|path|working branch[|install_cmd]`), file yang disalin ke worktree, perintah install default, `LAND_MODE` (`merge` atau `pr`), pola guard, dan `VERIFY_TIMEOUT`.
 - `wt.sh add|rm|check|land <repo-alias> <ID> [argumen...]`:
-  - `add`: membuat worktree di `_wt/<ID>-<alias>`, branch `t/<ID>` dari working branch, menyalin `COPY_FILES` tanpa membacanya, menjalankan `INSTALL_CMD`.
+  - `add`: membuat worktree di `_wt/<ID>-<alias>`, branch `t/<ID>` dari working branch, menyalin `COPY_FILES` tanpa membacanya, menjalankan `INSTALL_CMD` khusus repo atau default.
   - `check`: menjalankan `guard.sh`, `verify.sh`, dan `git diff --stat` dalam satu perintah sebelum commit apa pun.
-  - `land "<pesan-commit>"`: mengecek `guard.sh`, commit di branch `t/<ID>`, merge `--no-ff` ke working branch, menghapus worktree dan branch ticket, serta menjalankan ulang `verify.sh` di working branch dalam satu perintah.
+  - `land "<pesan-commit>"`: pada mode `merge` (default), memastikan checkout utama berada di working branch tanpa perubahan non-dokumen yang belum di-commit, menjalankan `guard.sh`, commit di `t/<ID>`, merge `--no-ff`, menjalankan ulang `verify.sh` di working branch **sebelum** menghapus worktree (membatalkan merge dan mempertahankan worktree jika verify pasca-merge gagal); pada mode `pr`, menjalankan `guard.sh` dan `verify.sh`, commit, push `t/<ID>`, membuat PR lewat `gh` bila tersedia, lalu menghapus worktree.
   - `rm`: menolak worktree dengan perubahan yang belum di-commit (`WT_DISCARD=1` untuk sengaja membuangnya), lalu menghapusnya dan menjalankan `branch -d` (menolak kalau belum di-merge).
-- `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow, test yang dihapus, penanda skip/only/todo yang ditambahkan, baris assertion yang berkurang, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
-- `verify.sh <wt> <ticket>`: menjalankan blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris.
+- `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow (`*` hanya satu direktori; `**` lintas direktori), daftar Allow kosong, test yang dihapus, penanda skip/only/todo yang ditambahkan (baik di file test lama maupun file test baru yang untracked), baris assertion yang berkurang di file test, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
+- `verify.sh <wt> <ticket>`: menjalankan setiap baris non-komentar di blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris, serta gagal jika blok tidak ada atau kosong (mendukung `VERIFY_TIMEOUT` opsional dari `workflow.conf`).
 - `statusline.js`: status line yang menyimpan JSON status Claude Code ke `.claude/usage.json` untuk pengecekan pemakaian di bawah. Hanya berjalan di terminal.
 
 ## Batas paralel dan sumber daya bersama

@@ -9,36 +9,37 @@ List every file the setup will create or change in the project, marked `new` or 
 |---|---|
 | `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md` | `TEMPLATES/<same name>`, or `TEMPLATES/id/<same name>` when the document language is Indonesian |
 | `PRD.md` | `TEMPLATES/PRD.md` or `TEMPLATES/id/PRD.md`; not installed when `adopt` keeps an existing PRD (`reference/prd.md`) |
-| `DESIGN.md` | `TEMPLATES/DESIGN.md` or `TEMPLATES/id/DESIGN.md` (`reference/design.md`) |
-| `references/{brand,inspiration,mockups}/` | Created automatically for brand assets, reference screenshots, and the 3 foundation mockups |
+| `ARCHITECTURE.md` | `TEMPLATES/ARCHITECTURE.md` or `TEMPLATES/id/ARCHITECTURE.md`; not installed when `adopt` keeps an existing architecture doc (`reference/architecture.md`) |
 | `tickets/_TEMPLATE.md` | `TEMPLATES/tickets/_TEMPLATE.md` or `TEMPLATES/id/tickets/_TEMPLATE.md` |
 | `tools/wt.sh`, `tools/guard.sh`, `tools/verify.sh`, `tools/workflow.conf` | `TEMPLATES/tools/` |
-| `.codex/agents/{scoper,designer,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.codex/agents/` |
+| `.codex/agents/{scoper,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.codex/agents/` |
 | `.codex/skills/router/SKILL.md` | `TEMPLATES/.codex/skills/router/SKILL.md` |
-| `.codex/skills/` (5 discipline skills, `ui-design`, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.codex/skills/`, copied unchanged |
+| `.codex/skills/` (5 discipline skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.codex/skills/`, copied unchanged |
 | `.gitattributes` | `TEMPLATES/.gitattributes` |
 | `.gitignore` | lines below |
 
 If a file with the same path already exists, never replace it. Merge instead:
 - Markdown docs: keep every existing rule and fact, place it in the matching section of the template, and show the owner what moved where. If the project had a `CLAUDE.md`, merge its rules into `AGENTS.md` (and keep the original file or point it to `AGENTS.md` as agreed with the owner). Conflicting rules are listed as questions, not resolved by you.
-- `.codex/agents/<name>.md` with one of the four names: show both and ask which one wins.
+- `.codex/agents/<name>.md` with one of the five names (`scoper`, `worker`, `tester`, `reviewer`, `Explore`): show both and ask which one wins.
 - `.codex/skills/<name>`: if the same skill exists in a different version, ask.
 - `.gitattributes`, `.gitignore`: append missing lines only.
 
 ## 2. Copy and fill
 1. Copy the files. Use `cp` for the five discipline skills so they stay byte-identical to the plugin copy.
 2. Replace every `{{PLACEHOLDER}}` with the interview answers.
-3. Check none is left: `bash -c 'grep -rn "{{" AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md DESIGN.md tickets/_TEMPLATE.md tools/ .codex/agents/ .codex/skills/router/'` must print nothing.
+3. Check none is left: `bash -c 'grep -rn "{{" AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md ARCHITECTURE.md tickets/_TEMPLATE.md tools/ .codex/agents/ .codex/skills/router/'` must print nothing.
 4. Ensure LF line endings and execute bits on scripts: `bash -c "chmod +x tools/*.sh && grep -c $'\r' tools/*.sh tools/workflow.conf"` must print 0 for each file. On Windows the file system does not store the execute bit, so when the scripts are committed also run `git update-index --chmod=+x tools/*.sh`; otherwise macOS and Linux clones get non-executable scripts.
-5. Create `{{SESSION_REPORT_DIR}}` and `references/brand`, `references/inspiration`, `references/mockups` if they do not exist.
+5. Create `{{SESSION_REPORT_DIR}}` if it does not exist.
 
 ## 3. `.gitignore` lines (in the repo that contains the project root)
 ```
 _wt/
 .workflow-setup/
 .env*
+!.env.example
+!.env.template
 ```
-For `.env*`, check first that no tracked file matches (`git ls-files | grep -E '(^|/)\.env'`); if one does, report it and ask, because ignoring a tracked secret file hides the real problem.
+For `.env*`, check first that no tracked secret file matches (`git ls-files | grep -E '(^|/)\.env' | grep -Ev '\.env\.(example|template)$'`); if one does, report it and ask, because ignoring a tracked secret file hides the real problem.
 
 ## 4. Smoke test (proves the tools work here; reversible)
 Run with `bash` from the project root, with a throwaway ticket. Use a repo alias from `tools/workflow.conf`; `<base>` is that repo's working branch.

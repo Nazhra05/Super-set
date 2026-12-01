@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+- Temporarily removed the UI design flow (`DESIGN.md`, `designer` subagent, `ui-design` skill, `reference/design.md`, and `taste-skill`/`agent-browser` integration from 0.3.0) so UI design can be replanned separately with stronger upfront architecture.
+- Updated Gemini model recommendations: **Gemini 4 Neon** for the main router and heavy subagent work (`inherit` for security/auth `reviewer` and escalated `worker` retries), **Gemini 4 Hydrogen** (`flash`) for routine `worker`, `tester`, and ordinary-logic `reviewer`, and **Gemini 3.1 Flash Lite** (`flash_lite`) for `Explore` and `scoper` (with an option to raise `scoper` to `flash` on large codebases).
+- Fixed Antigravity subagent and hook bugs: granted read-only search `run_command` access to `scoper` and `Explore`, excluded `.env.example`/`.env.sample`/`.env.template` in `tools/env-guard.js` with fail-safe `ask` on malformed hook payloads, and ported explicit Gemini execution discipline (`S-30`) to `adopt`, `bootstrap`, `upgrade`, and `router`.
+- Hardened `tools/guard.sh`, `tools/verify.sh`, `tools/wt.sh`, and `tools/workflow.conf`: accurate `*` vs `**` glob matching, untracked test `.skip` detection, test-only assertion diffs, empty `verify` block failure + `VERIFY_TIMEOUT`, 5 proven framework presets, safe post-merge verify with rollback before worktree cleanup, per-repo `INSTALL_CMD`, and `LAND_MODE=pr`.
+- Added concise `ARCHITECTURE.md` (`en`/`id` + `reference/architecture.md`), Database migrations & rollback checklist, risk-based execution tiers (`W-10`: Tier 0/1/2), `Quick defaults` setup preset, `WORKFLOW_VERSION` tracking, the `upgrade` skill, and cross-OS automated tests + GitHub Actions CI.
+
 ## 0.3.0 (2026-11-14)
 - UI design flow and 3-mockup gate (W-10): added `DESIGN.md` (`templates/DESIGN.md` and `templates/id/DESIGN.md`), automatic `references/{brand,inspiration,mockups}/` directory setup, `reference/design.md`, the `designer` subagent, and the `ui-design` skill.
 - Adapted numerical art-direction and layout discipline from [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (99.99% proportional fidelity bar, 92% to 95% neutral / <=3% accent color ratio, strict spacing scale, floor and ceiling screen anatomy, unhurried studio craftsmanship mindset) and integrated browser discovery and verification workflows for [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser).

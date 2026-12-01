@@ -11,14 +11,13 @@ Skill router adalah `.agents/skills/router/SKILL.md`. Alurnya sama di setiap sur
 |---|---|---|---|
 | router (sesi utama) | {{ROUTER_MODEL}} | merencanakan, menulis brief, dispatch, verify, merge, menulis `TODO.md` | satu-satunya penulis `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; di `PRD.md` hanya Status dan Bukti sebuah persyaratan; tidak membaca file kode mentah |
 | scoper | {{EXPLORE_MODEL}} | mencari `path:line` dan mengembalikan draf ticket siap pakai | read-only, laporan maksimal 35 baris |
-| designer | {{WORKER_MODEL}} | memeriksa `references/` + `agent-browser`, membuat 3 mockup HTML di `references/mockups/`, mengunci `DESIGN.md` | hanya mengubah `DESIGN.md` dan `references/`; standar numerik 99.99% |
 | worker | {{WORKER_MODEL}} | mengerjakan satu ticket di worktree | hanya file di Allow, tanpa commit |
 | tester | {{TESTER_MODEL}} | test red-green, mutation check | hanya file test |
-| reviewer | `pro` atau `flash`, sesuai tingkat risiko (di bawah) | review read-only atas ticket dan diff | tidak menulis, tidak menjalankan test |
+| reviewer | `inherit` (Gemini 4 Neon) atau `flash` (Gemini 4 Hydrogen), sesuai tingkat risiko (di bawah) | review read-only atas ticket dan diff | tidak menulis, tidak menjalankan test |
 | Explore | {{EXPLORE_MODEL}} | mencari lokasi (`path:line`) | bukan untuk menilai logika atau keamanan |
 
 ## Siklus ticket
-`Ready` → `In progress` (worktree dibuat) → `Review` (worker/tester selesai) → `Verified` (guard, verify, reviewer bersih) → `Merged` → `Done`. Dua kali gagal: router mengambil alih, memecah ticket, atau mendiagnosis lalu menulis brief perbaikan baru (menaikkan model worker ke `pro` kalau perlu); tidak ada percobaan ketiga yang sama tanpa diagnosis, dan router tidak berhenti untuk menunggu pemilik (W-06).
+`Ready` → `In progress` (worktree dibuat) → `Review` (worker/tester selesai) → `Verified` (guard, verify, reviewer bersih) → `Merged` → `Done`. Ketika `tester` berjalan sebelum `worker` untuk menulis test merah (red), router menjalankan `guard.sh` dan memastikan test baru memang gagal sebelum men-dispatch `worker` agar `wt.sh check` lulus hijau. Dua kali gagal: router mengambil alih, memecah ticket, atau mendiagnosis lalu menulis brief perbaikan baru (menaikkan model worker ke `inherit` / Gemini 4 Neon kalau perlu); tidak ada percobaan ketiga yang sama tanpa diagnosis, dan router tidak berhenti untuk menunggu pemilik (W-06).
 
 ### Antrian, merge, dan push (W-06)
 - Router menjalankan "Execution order" di `TODO.md` sampai kosong, tanpa `Ready` per ticket. Item Inbox atau `Proposed` boleh dinaikkan menjadi ticket berikutnya kalau tidak butuh keputusan pemilik dan bisa dibatalkan; alasannya ditulis satu baris di antrian.
@@ -26,19 +25,26 @@ Skill router adalah `.agents/skills/router/SKILL.md`. Alurnya sama di setiap sur
 - Push otomatis setelah satu ticket kalau repo punya remote. Ticket kecil boleh berbagi push dengan ticket berikutnya; tidak boleh ada commit working branch yang belum di-push di akhir sesi. Dokumen di-commit di akhir setiap ticket.
 - Laporan ke pemilik: satu ringkasan singkat (maksimal 8 sampai 10 baris) per pasang ticket dan satu ketika antrian kosong, selalu menulis `<ID> (<judul singkat>)` (bukan ID saja), dengan 3 butir: (1) **Done**, (2) **Next** (ditambah pengingat `/compact` setiap selesai sepasang ticket), dan (3) **Needs your decision**.
 
-### Gate desain UI (3 mockup sebelum ticket UI, W-10)
-- Ketika status `DESIGN.md` adalah `Proposed (awaiting 3-mockup gate)`, router belum men-dispatch `worker` untuk ticket fitur UI. Sebagai gantinya, router men-dispatch `designer` lewat `invoke_subagent` (`Model: "{{WORKER_MODEL}}"`) dengan **brief ringkas (maksimal 6 sampai 8 baris)**: layar utama dan ID persyaratan dari `PRD.md`, file atau URL di `references/brand/` dan `references/inspiration/`, serta batasan viewport/mode. Jangan menulis karangan teks panjang untuk menjelaskan jarak atau gaya visual di brief; `designer` melihat langsung gambar referensi dan menerapkan aturan numerik keras di `.agents/skills/ui-design/SKILL.md`.
-- `designer` mencari inspirasi lewat `agent-browser` bila `references/inspiration/` kosong, membangun `references/mockups/option-1.html`, `option-2.html`, dan `option-3.html`, serta memverifikasinya di `agent-browser` pada ukuran `1440x900` dan `390x844`.
-- Router menunjukkan ketiga opsi mockup dan screenshot-nya kepada pemilik. Setelah pemilik memilih satu opsi (atau gabungan layout + palet/tipografi), router men-dispatch `designer` untuk mengunci `DESIGN.md` (`Status: Locked`) dan menjalankan ticket pondasi UI pertama (tokens + base components) sebelum ticket fitur UI lainnya.
-
 ### Tingkat risiko reviewer (W-05)
 | Jenis ticket | Reviewer (`Model`) |
 |---|---|
-| Auth, session, otorisasi, keamanan | `pro` |
-| E2E, test, logika biasa | `flash` |
+| Auth, session, otorisasi, keamanan | `inherit` (Gemini 4 Neon; atau `pro` bila sesi utama bukan Neon) |
+| E2E, test, logika biasa | `flash` (Gemini 4 Hydrogen) |
 | Hanya teks atau dokumen | tidak ada |
 
 Satu putaran perbaikan atas temuan reviewer boleh diverifikasi router tanpa review kedua, asalkan setiap temuan punya bukti (output perintah atau baris kode). Pengecualian: ticket auth, session, otorisasi, dan keamanan selalu di-review ulang.
+
+### Tier eksekusi berdasarkan risiko (W-10)
+| Tier | Cakupan | Alur |
+|---|---|---|
+| Tier 0 (Trivial) | Teks, dokumen, config kecil, copy satu file tanpa logika | `Executor: router` langsung, tanpa worktree/scoper/reviewer; jalankan verify/suite relevan |
+| Tier 1 (Standard) | Fitur rutin, bug biasa, refactor terbatas | Worktree + `scoper` (bila path belum pasti) + `worker` + `wt.sh check` + reviewer `flash` (Gemini 4 Hydrogen) + `wt.sh land` |
+| Tier 2 (Risiko tinggi) | Auth, session, otorisasi, keamanan, migrasi database, logika bisnis kritis | Worktree + `scoper` + `tester` (red + `guard.sh`) + `worker` (green) + `tester` (mutation check untuk keamanan) + `wt.sh check` + reviewer `inherit` (Gemini 4 Neon, selalu di-review ulang setelah perbaikan) + `wt.sh land` |
+
+### Migrasi database dan perubahan schema
+- Pisahkan database test secara ketat dari database dev lokal atau produksi.
+- Setiap ticket migrasi/schema (Tier 2) wajib membuktikan migration up dan rollback/down (jika didukung stack) di blok `Verify`, serta memperbarui file canonical schema / sumber kebenaran (plus `ARCHITECTURE.md` bila entitas inti berubah) di ticket yang sama.
+- Perubahan schema destruktif pada data existing atau produksi (drop tabel/kolom, alter yang memotong data) selalu menunggu di "Still needs owner approval".
 
 ### Bukti test
 - Router menimbang kedalaman test per ticket (W-06): teks, dokumen, atau config tanpa logika tidak perlu test baru, cukup suite yang relevan; test baru hanya di tempat perilakunya bisa salah. Alasannya ditulis satu baris di ticket.
@@ -47,14 +53,14 @@ Satu putaran perbaikan atas temuan reviewer boleh diverifikasi router tanpa revi
 
 ## Tools (`tools/`)
 Di Windows, `run_command` berjalan di PowerShell; selalu jalankan skrip shell dengan `bash tools/<script>.sh ...`.
-- `workflow.conf`: repo (alias, path, working branch), file yang disalin ke worktree, perintah install, pola guard.
+- `workflow.conf`: repo (`alias|path|working branch[|install_cmd]`), file yang disalin ke worktree, perintah install default, `LAND_MODE` (`merge` atau `pr`), pola guard, dan `VERIFY_TIMEOUT`.
 - `wt.sh add|rm|check|land <repo-alias> <ID> [argumen...]`:
-  - `add`: membuat worktree di `_wt/<ID>-<alias>`, branch `t/<ID>` dari working branch, menyalin `COPY_FILES` tanpa membacanya, menjalankan `INSTALL_CMD`.
+  - `add`: membuat worktree di `_wt/<ID>-<alias>`, branch `t/<ID>` dari working branch, menyalin `COPY_FILES` tanpa membacanya, menjalankan `INSTALL_CMD` khusus repo atau default.
   - `check`: menjalankan `guard.sh`, `verify.sh`, dan `git diff --stat` dalam satu perintah sebelum commit apa pun.
-  - `land "<pesan-commit>"`: mengecek `guard.sh`, commit di branch `t/<ID>`, merge `--no-ff` ke working branch, menghapus worktree dan branch ticket, serta menjalankan ulang `verify.sh` di working branch dalam satu perintah.
+  - `land "<pesan-commit>"`: pada mode `merge` (default), memastikan checkout utama berada di working branch tanpa perubahan non-dokumen yang belum di-commit, menjalankan `guard.sh`, commit di `t/<ID>`, merge `--no-ff`, menjalankan ulang `verify.sh` di working branch **sebelum** menghapus worktree (membatalkan merge dan mempertahankan worktree jika verify pasca-merge gagal); pada mode `pr`, menjalankan `guard.sh` dan `verify.sh`, commit, push `t/<ID>`, membuat PR lewat `gh` bila tersedia, lalu menghapus worktree.
   - `rm`: menolak worktree dengan perubahan yang belum di-commit (`WT_DISCARD=1` untuk sengaja membuangnya), lalu menghapusnya dan menjalankan `branch -d` (menolak kalau belum di-merge).
-- `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow, test yang dihapus, penanda skip/only/todo yang ditambahkan, baris assertion yang berkurang, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
-- `verify.sh <wt> <ticket>`: menjalankan blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris.
+- `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow (`*` hanya satu direktori; `**` lintas direktori), daftar Allow kosong, test yang dihapus, penanda skip/only/todo yang ditambahkan (baik di file test lama maupun file test baru yang untracked), baris assertion yang berkurang di file test, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
+- `verify.sh <wt> <ticket>`: menjalankan setiap baris non-komentar di blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris, serta gagal jika blok tidak ada atau kosong (mendukung `VERIFY_TIMEOUT` opsional dari `workflow.conf`).
 - `env-guard.js`: skrip hook `PreToolUse` di `.agents/hooks.json` yang memblokir pembacaan, pengeditan, penulisan, atau pencetakan file `.env`.
 
 ## Batas paralel dan sumber daya bersama

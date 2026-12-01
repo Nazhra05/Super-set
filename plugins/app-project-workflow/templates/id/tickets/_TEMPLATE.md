@@ -2,6 +2,7 @@
 
 - **Repo:** <alias repo dari tools/workflow.conf>
 - **Requirement:** <FR-xx dari PRD.md, atau `-` untuk test, hygiene, dokumen>
+- **Tier:** 0 (trivial/router) | 1 (standard) | 2 (risiko tinggi: auth/security/migration/logika inti)
 - **Executor:** router | worker | tester (lalu reviewer)
 - **Model/effort:** (default agent; tulis hanya kalau berbeda, dengan alasannya)
 - **Budget:** maxTurns = batas agent (tester/worker 40, reviewer 30), target sekitar 60%; laporan paling lambat di tool call (batas - 8); retry maksimal 2 (W-07)
@@ -24,6 +25,7 @@ Checklist router sebelum dispatch:
 - [ ] Setiap file output (screenshot, laporan, file yang dibuat ulang oleh dev server) ada di Allow.
 - [ ] Ticket E2E: Report harus menunjukkan bukti merah untuk setiap assertion baru.
 - [ ] Reviewer sesuai tingkat risiko di `WORKFLOW.md` (opus, sonnet, atau tidak ada).
+- [ ] Ticket schema/migration (Tier 2): DB test terpisah terverifikasi, cek rollback/down ada di Verify, file schema canonical masuk Allow.
 
 ## Forbidden
 - Jangan membuka atau menyalin `.env`.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-01)
+- Temporarily removed the UI design flow (`DESIGN.md`, `designer` agent, `ui-design` skill, `reference/design.md`, and `taste-skill`/`agent-browser` integration from 0.5.0) so UI design can be replanned separately with stronger upfront architecture.
+- Hardened `tools/guard.sh`, `tools/verify.sh`, and `tools/workflow.conf`: accurate POSIX glob matching (`*` vs `**` and literal bracket paths), empty Allow rejection, skip-marker checks on newly created untracked test files, test-only assertion diff counting, fail on missing/empty `verify` blocks with optional `VERIFY_TIMEOUT`, 5 proven framework presets (`node:test`, `pytest`, PHPUnit/Pest, Go, Rust), and `.gitignore` exceptions for `!.env.example` / `!.env.template`.
+- Hardened `tools/wt.sh`: `land` now checks the main checkout branch and refuses uncommitted non-doc changes (while still allowing uncommitted workflow docs in single-repo setups), verifies on the working branch before removing the worktree with automatic rollback (`reset --merge HEAD~1` + soft-reset in the worktree) on failure, supports per-repo 4th-column `INSTALL_CMD` and nested `COPY_FILES`, and adds `LAND_MODE=pr` for team or protected-branch repos.
+- Added concise `ARCHITECTURE.md` (`templates/` and `templates/id/`, plus `reference/architecture.md`) and a Database migrations and schema changes checklist (separate test DB, up/down verification, canonical schema updates).
+- Added risk-based execution tiers (new `W-10`: Tier 0 trivial/router, Tier 1 standard, Tier 2 high-risk) and a `Quick defaults` vs `Customize` setup interview preset.
+- Added `WORKFLOW_VERSION` / `WORKFLOW_HARNESS` tracking in `tools/workflow.conf`, manifest staging in `scripts/stage.sh`, and the `/app-project-workflow:upgrade` skill for updating existing projects without overwriting project docs.
+- Clarified `tester.md` mutation-check backup/restore rules, red-phase handoff in `router.md`, and updated `adopt` clash lists to include all six agents (`scoper` included). Added cross-OS automated test suite (`tests/`) and GitHub Actions CI matrix (Ubuntu, macOS, Windows).
+
 ## 0.5.0 (2026-11-14)
 - UI design flow and 3-mockup gate (W-10): added `DESIGN.md` (`templates/DESIGN.md` and `templates/id/DESIGN.md`), automatic `references/{brand,inspiration,mockups}/` directory setup, `reference/design.md`, the `designer` subagent, and the `ui-design` skill.
 - Adapted numerical art-direction and layout discipline from [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (99.99% proportional fidelity bar, 92% to 95% neutral / <=3% accent color ratio, strict spacing scale, floor and ceiling screen anatomy, unhurried studio craftsmanship mindset) and integrated browser discovery and verification workflows for [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser).

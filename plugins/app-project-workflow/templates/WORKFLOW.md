@@ -21,25 +21,19 @@ The router profile is `.claude/agents/router.md`. The flow is the same on every 
 |---|---|---|---|
 | router (main session) | {{ROUTER_MODEL}} / high | plan, brief, dispatch, verify, merge, write `TODO.md` | only writer of `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; in `PRD.md` only the Status and Evidence of a requirement; does not read raw source files |
 | scoper | {{EXPLORE_MODEL}} / low | locate `path:line` and return a ready ticket draft | read-only, max 35-line report |
-| designer | {{WORKER_MODEL}} / high | inspect `references/` + `agent-browser`, build 3 live HTML mockups in `references/mockups/`, lock `DESIGN.md` | edits only `DESIGN.md` and `references/`; 99.99% numerical fidelity |
 | worker | {{WORKER_MODEL}} / low | implement one ticket in a worktree | only files in Allow, no commit |
 | tester | {{TESTER_MODEL}} / medium | red-green tests, mutation checks | only test files |
 | reviewer | opus or sonnet / high, by risk tier (below) | read-only review of ticket + diff | no writes, no test runs |
 | Explore | {{EXPLORE_MODEL}} / low | locate (`path:line`) | not for judging logic or security |
 
 ## Ticket lifecycle
-`Ready` → `In progress` (worktree created) → `Review` (worker/tester done) → `Verified` (guard, verify, reviewer clean) → `Merged` → `Done`. Two failures: the router takes over, splits the ticket, or diagnoses and writes a new fix brief (raising the model if needed); no third identical attempt without a diagnosis, and the router does not stop to wait for the owner (W-06).
+`Ready` → `In progress` (worktree created) → `Review` (worker/tester done) → `Verified` (guard, verify, reviewer clean) → `Merged` → `Done`. When `tester` runs before `worker` to write a red test, the router runs `guard.sh` and confirms the new test fails (red) before dispatching `worker` to make `wt.sh check` green. Two failures: the router takes over, splits the ticket, or diagnoses and writes a new fix brief (raising the model if needed); no third identical attempt without a diagnosis, and the router does not stop to wait for the owner (W-06).
 
 ### Queue, merge, and push (W-06)
 - The router runs the "Execution order" in `TODO.md` until it is empty, without `Ready` per ticket. Inbox or `Proposed` items may be promoted to the next ticket when they need no owner decision and are not irreversible; the reason goes in one line in the queue.
 - Merge `--no-ff` into the working branch without approval after guard, verify, and reviewer are clean. A merge counts as successful when the suite after the merge is green, the worktree is removed, and test data is cleaned; only then is another ticket in the same repo merged or started.
 - Push automatically after a ticket when the repo has a remote. Small tickets may share a push with the next one; no unpushed working-branch commits at session end. Docs are committed at the end of each ticket.
 - Report to the owner: one concise summary (max 8 to 10 lines) per ticket pair and one when the queue is empty, always writing `<ID> (<short title>)` instead of a bare ID, with 3 bullets: (1) **Done**, (2) **Next** (plus `/compact` reminder after each ticket pair), and (3) **Needs your decision**.
-
-### UI design gate (3 mockups before UI tickets, W-10)
-- When `DESIGN.md` status is `Proposed (awaiting 3-mockup gate)`, the router does not dispatch `worker` on UI feature tickets yet. Instead, the router dispatches `designer` with a **compact brief (max 6 to 8 lines)**: the primary screen and requirement IDs from `PRD.md`, any files or URLs in `references/brand/` and `references/inspiration/`, and viewport/mode constraints. Never write long prose essays describing spacing or visual mood in the brief; `designer` inspects visual references directly and applies the hard numerical rules in `.claude/skills/ui-design/SKILL.md`.
-- `designer` discovers inspiration via `agent-browser` when `references/inspiration/` is empty, builds `references/mockups/option-1.html`, `option-2.html`, and `option-3.html`, and verifies them in `agent-browser` at `1440x900` and `390x844`.
-- The router presents the 3 mockup options and screenshots to the owner. Once the owner picks an option (or a hybrid of layout + palette/typography), the router dispatches `designer` to lock `DESIGN.md` (`Status: Locked`) and runs the first UI foundation ticket (tokens + base components) before feature UI tickets.
 
 ### Reviewer risk tier (W-05)
 | Ticket type | Reviewer |
@@ -50,20 +44,32 @@ The router profile is `.claude/agents/router.md`. The flow is the same on every 
 
 One round of fixes for reviewer findings may be verified by the router without a second review, as long as each finding gets evidence (command output or code line). Exception: auth, session, authorization, and security tickets are always reviewed again.
 
+### Execution tiers by risk (W-10)
+| Tier | Scope | Flow |
+|---|---|---|
+| Tier 0 (Trivial) | Text, docs, small config, one-file copy without logic | `Executor: router` directly, no worktree/scoper/reviewer; run relevant verify/suite |
+| Tier 1 (Standard) | Routine features, ordinary bugs, bounded refactors | Worktree + `scoper` (when paths are unknown) + `worker` + `wt.sh check` + `sonnet` reviewer + `wt.sh land` |
+| Tier 2 (High-risk) | Auth, session, authorization, security, database migrations, critical business logic | Worktree + `scoper` + `tester` (red + `guard.sh`) + `worker` (green) + `tester` (mutation check for security) + `wt.sh check` + `opus` reviewer (always re-reviewed after fixes) + `wt.sh land` |
+
+### Database migrations and schema changes
+- Keep the test database strictly separate from local dev or production databases.
+- Every migration/schema ticket (Tier 2) must prove migration up and rollback/down (when supported by the stack) inside `Verify`, and update the canonical schema / source-of-truth file (plus `ARCHITECTURE.md` when core entities change) in the same ticket.
+- Destructive schema changes on existing or production data (dropping tables/columns, lossy alters) always wait under "Still needs owner approval".
+
 ### Test evidence
 - The router weighs test depth per ticket (W-06): text, docs, or config with no logic need no new test, only the relevant suite; new tests only where behaviour can be wrong. The reason goes in one line in the ticket.
 - Auth/security logic: red-green and a mutation check (rule 5 in `CLAUDE.md`).
 - E2E: every new assertion is proven red by briefly breaking the flow; the test must fail. Green alone is not evidence (vacuous assertions pass).
 
 ## Tools (`tools/`)
-- `workflow.conf`: repos (alias, path, working branch), files copied into worktrees, install command, guard patterns.
+- `workflow.conf`: repos (`alias|path|working branch[|install_cmd]`), files copied into worktrees, default install command, `LAND_MODE` (`merge` or `pr`), guard patterns, and `VERIFY_TIMEOUT`.
 - `wt.sh add|rm|check|land <repo-alias> <ID> [args...]`:
-  - `add`: creates worktree in `_wt/<ID>-<alias>`, branch `t/<ID>` from the working branch, copies `COPY_FILES` without reading them, runs `INSTALL_CMD`.
+  - `add`: creates worktree in `_wt/<ID>-<alias>`, branch `t/<ID>` from the working branch, copies `COPY_FILES` without reading them, runs the repo-specific or default `INSTALL_CMD`.
   - `check`: runs `guard.sh`, `verify.sh`, and `git diff --stat` in one command before any commit.
-  - `land "<commit-msg>"`: checks `guard.sh`, commits on `t/<ID>`, merges `--no-ff` into the working branch, removes the worktree and branch, and reruns `verify.sh` on the working branch in one command.
+  - `land "<commit-msg>"`: in `merge` mode (default), verifies the main checkout is on the working branch with no uncommitted non-doc changes, runs `guard.sh`, commits on `t/<ID>`, merges `--no-ff`, reruns `verify.sh` on the working branch **before** removing the worktree (rolling back the merge and keeping the worktree if post-merge verify fails); in `pr` mode, runs `guard.sh` and `verify.sh`, commits, pushes `t/<ID>`, opens a PR via `gh` when available, and removes the worktree.
   - `rm`: refuses a worktree with uncommitted changes (`WT_DISCARD=1` to discard on purpose), then removes it and runs `branch -d` (refuses if unmerged).
-- `guard.sh <wt> <base> <ticket>`: fails on a file outside Allow, a deleted test, an added skip/only/todo marker, fewer assertion lines, or any commit on the ticket branch above base (subagents must not commit). So the router runs guard **before** it commits.
-- `verify.sh <wt> <ticket>`: runs the ticket's `verify` block, prints the last 25 lines and the exit code of each line.
+- `guard.sh <wt> <base> <ticket>`: fails on a file outside Allow (`*` stays inside one directory; `**` crosses directories), an empty Allow list, a deleted test, an added skip/only/todo marker (in modified or new untracked test files), fewer assertion lines in test files, or any commit on the ticket branch above base (subagents must not commit). So the router runs guard **before** it commits.
+- `verify.sh <wt> <ticket>`: runs each non-comment line of the ticket's `verify` block, prints the last 25 lines and the exit code of each line, and fails if the block is missing or empty (supports optional `VERIFY_TIMEOUT` from `workflow.conf`).
 - `statusline.js`: status line that saves Claude Code's status JSON to `.claude/usage.json` for the usage checks below. Runs in the terminal only.
 
 ## Parallel limits and shared resources

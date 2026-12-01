@@ -9,12 +9,11 @@ List every file the setup will create or change in the project, marked `new` or 
 |---|---|
 | `CLAUDE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md` | `TEMPLATES/<same name>`, or `TEMPLATES/id/<same name>` when the document language is Indonesian |
 | `PRD.md` | `TEMPLATES/PRD.md` or `TEMPLATES/id/PRD.md`; not installed when `adopt` keeps an existing PRD (`reference/prd.md`) |
-| `DESIGN.md` | `TEMPLATES/DESIGN.md` or `TEMPLATES/id/DESIGN.md` (`reference/design.md`) |
-| `references/{brand,inspiration,mockups}/` | Created automatically for brand assets, reference screenshots, and the 3 foundation mockups |
+| `ARCHITECTURE.md` | `TEMPLATES/ARCHITECTURE.md` or `TEMPLATES/id/ARCHITECTURE.md`; not installed when `adopt` keeps an existing architecture doc (`reference/architecture.md`) |
 | `tickets/_TEMPLATE.md` | `TEMPLATES/tickets/_TEMPLATE.md` or `TEMPLATES/id/tickets/_TEMPLATE.md` |
 | `tools/wt.sh`, `tools/guard.sh`, `tools/verify.sh`, `tools/statusline.js`, `tools/workflow.conf` | `TEMPLATES/tools/` |
-| `.claude/agents/{router,scoper,designer,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.claude/agents/` |
-| `.claude/skills/` (6 skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.claude/skills/`, copied unchanged |
+| `.claude/agents/{router,scoper,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.claude/agents/` |
+| `.claude/skills/` (5 skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.claude/skills/`, copied unchanged |
 | `.claude/settings.json` | `TEMPLATES/.claude/settings.json` |
 | `.gitattributes` | `TEMPLATES/.gitattributes` |
 | `.gitignore` | lines below |
@@ -22,16 +21,16 @@ List every file the setup will create or change in the project, marked `new` or 
 If a file with the same path already exists, never replace it. Merge instead:
 - Markdown docs: keep every existing rule and fact, place it in the matching section of the template, and show the owner what moved where. Conflicting rules are listed as questions, not resolved by you.
 - `.claude/settings.json`: merge JSON keys. Add the three `deny` entries if missing. If a `statusLine` already exists, ask before replacing it.
-- `.claude/agents/<name>.md` with one of the five names: show both and ask which one wins.
+- `.claude/agents/<name>.md` with one of the six names (`router`, `scoper`, `worker`, `tester`, `reviewer`, `Explore`): show both and ask which one wins.
 - `.claude/skills/<name>`: if the same skill exists in a different version, ask.
 - `.gitattributes`, `.gitignore`: append missing lines only.
 
 ## 2. Copy and fill
 1. Copy the files. Use `cp` for the skills folder so it stays byte-identical to the plugin copy.
 2. Replace every `{{PLACEHOLDER}}` with the interview answers.
-3. Check none is left: `grep -rn "{{" CLAUDE.md AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md DESIGN.md tickets/_TEMPLATE.md tools/ .claude/agents/ .claude/settings.json` must print nothing.
+3. Check none is left: `grep -rn "{{" CLAUDE.md AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md ARCHITECTURE.md tickets/_TEMPLATE.md tools/ .claude/agents/ .claude/settings.json` must print nothing.
 4. Ensure LF line endings and execute bits on scripts: `chmod +x tools/*.sh`, and `grep -c $'\r' tools/*.sh tools/workflow.conf` must print 0 for each file. On Windows the file system does not store the execute bit, so when the scripts are committed also run `git update-index --chmod=+x tools/*.sh`; otherwise macOS and Linux clones get non-executable scripts.
-5. Create `{{SESSION_REPORT_DIR}}` and `references/brand`, `references/inspiration`, `references/mockups` if they do not exist.
+5. Create `{{SESSION_REPORT_DIR}}` if it does not exist.
 
 ## 3. `.gitignore` lines (in the repo that contains the project root)
 ```
@@ -40,8 +39,10 @@ _wt/
 .claude/settings.local.json
 .claude/usage.json
 .env*
+!.env.example
+!.env.template
 ```
-For `.env*`, check first that no tracked file matches (`git ls-files | grep -E '(^|/)\.env'`); if one does, report it and ask, because ignoring a tracked secret file hides the real problem.
+For `.env*`, check first that no tracked secret file matches (`git ls-files | grep -E '(^|/)\.env' | grep -Ev '\.env\.(example|template)$'`); if one does, report it and ask, because ignoring a tracked secret file hides the real problem.
 
 ## 4. Smoke test (proves the tools work here; reversible)
 Run with Bash from the project root, with a throwaway ticket. Use a repo alias from `tools/workflow.conf`; `<base>` is that repo's working branch.

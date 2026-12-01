@@ -20,8 +20,7 @@ Use it if you build an app, website, API, or any code project with Claude Code, 
 | Lost context between sessions | `HANDOFF.md` (where things stand), `TODO.md` (one work board), `DECISIONS.md` (why) |
 | Claims without proof | Rules that "done" needs command output just run; new tests must fail first; security logic gets a mutation check |
 | Scope creep and weakened tests | Each job is a ticket with an Allow list; `tools/guard.sh` fails on files outside it, deleted tests, skip markers, or fewer assertions |
-| Generic AI UI and inconsistent styling | `DESIGN.md`, `references/`, `designer` agent, and `ui-design` skill: before UI tickets run, `designer` inspects references (or searches inspiration via `agent-browser`) and builds 3 live HTML mockups (`references/mockups/option-1..3.html`) governed by 99.99% numerical fidelity rules so you pick a visual direction before tokens are locked |
-| Big jobs in one long run | A planning agent (the router) splits work into tickets; designer, worker, tester, and reviewer agents each do their job within strict boundaries; the router re-checks before merging |
+| Big jobs in one long run | A planning agent (the router) splits work into tickets; worker, tester, and reviewer agents each do one ticket in its own git worktree; the router re-checks before merging |
 
 ## How a job runs
 1. You put work on the board (`TODO.md`), or ask the router to plan it.
@@ -60,7 +59,8 @@ Things the setup did not know went to "Open questions" instead of being made up.
 | Skill | Use when | What it does |
 |---|---|---|
 | `/app-project-workflow:adopt` | The project already has code, docs, or its own Claude Code setup | Reads the project first, records a test baseline, keeps an existing PRD or drafts one from what is built, asks instead of guessing, merges existing rules and tasks, never overwrites |
-| `/app-project-workflow:bootstrap` | New or empty folder | Interviews you, writes a first PRD of what will be built, sets up the repo layout and the docs, no app scaffolding |
+| `/app-project-workflow:bootstrap` | New or empty folder | Interviews you, writes a first PRD and concise `ARCHITECTURE.md`, sets up the repo layout and the docs, no app scaffolding |
+| `/app-project-workflow:upgrade` | A project already using an older version of this workflow | Detects `WORKFLOW_VERSION`, shows a diff plan, and updates tools, agents, bundled skills, and `W-xx` rules without overwriting your `PRD.md`, `ARCHITECTURE.md`, `TODO.md`, `HANDOFF.md`, or project decisions |
 
 Both explain the defaults below and ask which to change, show the list of files before writing, smoke-test the tools, and end with a plain-language report. Nothing is committed unless you ask. The PRD methods are in `reference/prd.md`.
 
@@ -77,51 +77,48 @@ The flow is the same on every surface; only starting the router differs.
 | Usage guard | reads `.claude/usage.json` from the status line; above 90% of the 5-hour or 7-day limit it stops dispatching | no status line there, so the router keeps every ticket boundary ready and stops cleanly at the app's usage-limit notice |
 
 ## Cost
-- Always loaded: about 170 tokens per session for the two setup skills (`claude plugin details`).
-- During work: the router uses the strongest model you pick; workers and testers use `sonnet`; reviewers use `opus` for security work and `sonnet` otherwise; `scoper` and `Explore` use `haiku`. Each spawned agent re-reads its ticket and files (roughly 20k to 25k tokens), so the router does small jobs itself and uses `scoper` to locate `path:line` ranges without reading raw source files into its own context. You can change every model at setup.
+- Always loaded: about 250 tokens per session for the three workflow skills (`adopt`, `bootstrap`, `upgrade`; check with `claude plugin details`).
+- During work: the router uses the strongest model you pick; workers and testers use `sonnet`; reviewers use `opus` for security work and `sonnet` otherwise; `scoper` and `Explore` use `haiku`. Each spawned agent re-reads its ticket and files (roughly 20k to 25k tokens), so Tier 0 work is done by the router directly and `scoper` locates `path:line` ranges without reading raw source files into the router's context. You can change every model at setup.
 
 ## Opinionated defaults (and how to change them)
-Setup explains these and asks which to change; afterwards, change them in the files named. To override a decision (W-xx), add a project decision (D-xx) in `DECISIONS.md` with the reason.
+Setup explains these and offers **Quick defaults (Recommended)** or **Customize all options**; afterwards, change them in the files named. To override a decision (W-xx), add a project decision (D-xx) in `DECISIONS.md` with the reason.
 
 | Default | Why | Where |
 |---|---|---|
 | A question gets an answer, not file changes | Prevents unasked edits | `CLAUDE.md` rule 1 |
-| Approval only for irreversible actions; the router merges and pushes on its own | Waiting for a yes on reversible steps adds friction, not safety | `WORKFLOW.md`, W-06 |
+| Approval only for irreversible actions; `LAND_MODE=merge` (solo) or `pr` (team/protected branch) | Waiting for a yes on reversible steps adds friction, not safety; PR mode supports protected branches | `WORKFLOW.md`, `tools/workflow.conf`, W-06 |
 | Claims need fresh command output; tests prove red before green; mutation checks for security logic | "Passing" was reported for work that was not | `CLAUDE.md` rule 5, W-01 |
 | YAGNI: every line needs a user today | Code nobody calls | `CLAUDE.md` rule 3, W-02 |
-| Subagents never commit; the guard enforces the ticket's Allow list | Scope creep, silent test weakening | `tools/guard.sh` |
-| Reviewer model by risk | Reviews cost most of what they review | `WORKFLOW.md`, W-05 |
+| Subagents never commit; the guard enforces the ticket's Allow list (`*` vs `**`) and test integrity | Scope creep, silent test weakening | `tools/guard.sh` |
+| Reviewer model by risk; execution tiers (Tier 0, 1, 2) | Balances speed, token cost, and strict checks on security and migrations | `WORKFLOW.md`, W-05, W-10 |
 | Tickets sized to about 60% of the agent turn limit | Cut-off agents leave no report | `tickets/_TEMPLATE.md`, W-07 |
 | Docs in English or Bahasa Indonesia; code and commits in English; common terms in one form | Readable docs, one language for code | `CLAUDE.md` rule 8, "Terms" |
-| 3-mockup UI design gate with 99.99% numerical fidelity and browser check before UI tickets | Text-only design rules produce generic AI UI; 3 live HTML mockups let you choose visually before tokens are locked | `DESIGN.md`, `.claude/skills/ui-design/SKILL.md`, W-10 |
-| Guard patterns for Jest, Vitest, Playwright, PHPUnit skip | Only patterns proven to catch weakened tests | `tools/workflow.conf` |
+| Proven guard presets for Jest/Vitest/Playwright, `node:test`, `pytest`, PHPUnit/Pest, Go, Rust | Only patterns proven fail-first to catch weakened tests | `tools/workflow.conf` |
 
 ## What lands in the project
-- Docs: `PRD.md`, `DESIGN.md`, `CLAUDE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/_TEMPLATE.md`, in English or Indonesian.
-- `references/`: `references/brand/`, `references/inspiration/`, and `references/mockups/` (for the 3 foundation mockups and screenshots).
-- `.claude/agents/`: router, scoper, designer, worker, tester, reviewer, Explore.
-- `.claude/skills/`: `verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`, `ui-design`.
+- Docs: `PRD.md`, `ARCHITECTURE.md`, `CLAUDE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/_TEMPLATE.md`, in English or Indonesian.
+- `.claude/agents/`: router, scoper, worker, tester, reviewer, Explore.
+- `.claude/skills/`: `verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`.
 - `.claude/settings.json`: Read deny for `.env` files, status line.
-- `tools/`: `workflow.conf`, `wt.sh` (worktrees), `guard.sh`, `verify.sh`, `statusline.js`.
+- `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`, `statusline.js`.
 
 ## Requirements
 - Git and Node.js.
 - Bash: built in on macOS and Linux; on Windows, Git for Windows (Git Bash), which Claude Code already uses.
-- **Strongly recommended for UI projects:** [`agent-browser`](https://github.com/vercel-labs/agent-browser) by Vercel Labs (`npm i -g agent-browser && agent-browser install`), used by `designer`, `worker`, and `tester` to research live design inspiration and verify the 3 HTML mockups and built UI pages in a headless browser at desktop (`1440x900`) and mobile (`390x844`).
-- One repo or several: `tools/workflow.conf` lists each repo with its alias, path, and working branch.
+- One repo or several: `tools/workflow.conf` lists each repo with its alias, path, working branch, and optional per-repo install command.
 
 ## Status
-Version 0.5. Setup (`adopt`, `bootstrap`) tested end to end on sample projects on Windows (Git Bash). The rules and the router flow come from daily use in a real project before they became a plugin. Not yet tested: macOS, Linux, router mode inside the desktop app, a full interactive setup with the real question cards. Reports welcome: see [Contributing](../../CONTRIBUTING.md).
+Version 0.6. Setup (`adopt`, `bootstrap`) tested end to end on sample projects on Windows (Git Bash); automated tool and parity tests live in `Super-set/tests/` and run in GitHub Actions across Ubuntu, macOS, and Windows. Still needs manual field reports for interactive desktop app sessions and live `upgrade` runs. Reports welcome: see [Contributing](../../CONTRIBUTING.md).
 
 ## Layout of this plugin
 ```
 .claude-plugin/   plugin.json
-skills/           adopt, bootstrap
-reference/        setup-interview.md, prd.md, design.md, install-steps.md
-scripts/          stage.sh (copies setup material into the project during setup)
+skills/           adopt, bootstrap, upgrade
+reference/        setup-interview.md, prd.md, architecture.md, install-steps.md
+scripts/          stage.sh (copies setup material and plugin.json into the project)
 templates/        everything copied into a project (English docs)
 templates/id/     the docs in Indonesian
 ```
 
 ## License
-MIT, see `LICENSE`. The five discipline skills in `templates/.claude/skills/` are adapted from [obra/superpowers](https://github.com/obra/superpowers) (MIT). The `ui-design` skill adapts numerical art-direction, layout discipline, and browser verification principles from [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT) and integrates browser automation workflows for [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) (Apache-2.0). Full attribution and changes are in `templates/.claude/skills/NOTICE`.
+MIT, see `LICENSE`. The five skills in `templates/.claude/skills/` are adapted from [obra/superpowers](https://github.com/obra/superpowers) (MIT); attribution and changes are in `templates/.claude/skills/NOTICE`.
