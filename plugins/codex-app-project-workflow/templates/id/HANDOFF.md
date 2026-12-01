@@ -1,7 +1,7 @@
 # HANDOFF: status sesi terakhir
 
 Mulai dari sini saat membuka sesi baru. Buka Codex dari root project `{{PROJECT_ROOT}}` supaya `AGENTS.md`, `.codex/skills/`, dan `.codex/agents/` ikut termuat.
-Diperbarui: {{SETUP_DATE}} (setup workflow). File ini hanya memuat status saat ini; riwayat ada di Done log `TODO.md` dan `git log`.
+Diperbarui: {{SETUP_DATE}} (setup workflow). Jaga file ini tetap pendek (target di bawah 40 baris): ganti status lama alih-alih menumpuk riwayat sesi; riwayat ada di Done log `TODO.md` dan `git log`.
 
 ## Status saat ini (dicek dengan perintah, {{SETUP_DATE}})
 {{CURRENT_STATE}}

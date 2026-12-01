@@ -68,7 +68,7 @@ Install: `claude plugin install app-project-workflow@super-set` after adding the
 
 ## Daily use
 The flow is the same on every surface; only starting the router differs.
-- **Terminal:** `claude --agent router --model <router model> --effort high` from the project root.
+- **Terminal:** `claude --agent router --model <router model> --effort medium` from the project root for routine Tier 1 queue runs (use `--effort high` for planning, Tier 2 security/migrations, or hard debugging).
 - **Desktop app:** router mode is a few keys in `.claude/settings.local.json`; the project's `WORKFLOW.md` has the exact block. Every new session in that project then starts as the router until you remove the keys.
 
 | | Terminal | Desktop app |

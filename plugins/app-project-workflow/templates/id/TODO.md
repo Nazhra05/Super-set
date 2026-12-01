@@ -26,4 +26,4 @@ Kelompokkan per jalur saat papan membesar (misalnya Security, Tests, Product, Hy
 {{INBOX}}
 
 ## Done log
-Terbaru di atas: tanggal, ID, satu baris, commit.
+Terbaru di atas: tanggal, ID, satu baris, commit. Simpan maksimal 10 sampai 15 entri terbaru di sini agar konteks yang selalu dibaca tetap ramping; pindahkan entri lama ke `docs/DONE_ARCHIVE.md` (atau andalkan `git log`).

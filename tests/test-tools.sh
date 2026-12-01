@@ -170,6 +170,59 @@ echo verify-ok
 EOF
 assert_ok "verify.sh runs non-comment command and succeeds" bash "$REPO/tools/verify.sh" "$REPO" "$TKT/V_OK.md"
 
+cat > "$TKT/V_QUIET.md" <<'EOF'
+# V_QUIET
+```verify
+for i in 1 2 3 4 5 6 7 8 9 10; do echo "pass-$i"; done; echo ""; echo ""
+```
+EOF
+quiet_out="$(bash "$REPO/tools/verify.sh" "$REPO" "$TKT/V_QUIET.md" 2>&1)"
+if printf '%s\n' "$quiet_out" | grep -q "7 lines hidden on pass" \
+  && printf '%s\n' "$quiet_out" | grep -q "^pass-10$" \
+  && ! printf '%s\n' "$quiet_out" | grep -q "^pass-1$" \
+  && printf '%s\n' "$quiet_out" | grep -q "^exit=0$"; then
+  echo "PASS: verify.sh stays quiet on pass (shows last 3 non-empty lines only)"
+  pass=$((pass + 1))
+else
+  echo "FAIL: verify.sh quiet-on-pass output unexpected"
+  printf '%s\n' "$quiet_out"
+  fail=$((fail + 1))
+fi
+
+verbose_out="$(env VERIFY_VERBOSE=1 bash "$REPO/tools/verify.sh" "$REPO" "$TKT/V_QUIET.md" 2>&1)"
+if printf '%s\n' "$verbose_out" | grep -q "^pass-1$" \
+  && printf '%s\n' "$verbose_out" | grep -q "^pass-10$" \
+  && ! printf '%s\n' "$verbose_out" | grep -q "hidden on pass"; then
+  echo "PASS: VERIFY_VERBOSE=1 shows full tail on pass"
+  pass=$((pass + 1))
+else
+  echo "FAIL: VERIFY_VERBOSE=1 did not show full tail"
+  printf '%s\n' "$verbose_out"
+  fail=$((fail + 1))
+fi
+
+cat > "$TKT/V_FAIL_VERBOSE.md" <<'EOF'
+# V_FAIL_VERBOSE
+```verify
+for i in 1 2 3 4 5 6 7 8 9 10; do echo "err-$i"; done; exit 1
+```
+EOF
+set +e
+fail_out="$(bash "$REPO/tools/verify.sh" "$REPO" "$TKT/V_FAIL_VERBOSE.md" 2>&1)"
+fail_rc=$?
+set -e
+if [ "$fail_rc" -ne 0 ] \
+  && printf '%s\n' "$fail_out" | grep -q "^err-1$" \
+  && printf '%s\n' "$fail_out" | grep -q "^err-10$" \
+  && printf '%s\n' "$fail_out" | grep -q "^exit=1$"; then
+  echo "PASS: verify.sh prints full failure tail on non-zero exit"
+  pass=$((pass + 1))
+else
+  echo "FAIL: verify.sh failure tail unexpected (rc=$fail_rc)"
+  printf '%s\n' "$fail_out"
+  fail=$((fail + 1))
+fi
+
 if command -v timeout >/dev/null 2>&1; then
   cat > "$TKT/V_TIMEOUT.md" <<'EOF'
 # V_TIMEOUT

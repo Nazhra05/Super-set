@@ -1,7 +1,7 @@
 # HANDOFF: state of the last session
 
 Start here when opening a new session. Open Codex from the project root `{{PROJECT_ROOT}}` so `AGENTS.md`, `.codex/skills/`, and `.codex/agents/` load.
-Updated: {{SETUP_DATE}} (workflow setup). This file holds only the current state; history is in the Done log of `TODO.md` and `git log`.
+Updated: {{SETUP_DATE}} (workflow setup). Keep this file short (target under 40 lines): replace old state instead of stacking session history; history lives in the Done log of `TODO.md` and `git log`.
 
 ## Current state (checked by command, {{SETUP_DATE}})
 {{CURRENT_STATE}}

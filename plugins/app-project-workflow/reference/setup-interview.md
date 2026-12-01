@@ -44,7 +44,7 @@ Show this table, explain it in one or two sentences, then ask "Keep the defaults
 
 | Role | Default | Why |
 |---|---|---|
-| router | `opus`, effort high (the recommended default; ask, never assume, which model the owner's plan offers) | Plans, writes briefs, judges security findings, merges. A weak router costs more in retries than it saves. |
+| router | `opus`, effort `medium` for routine queue runs (`high` for planning, Tier 2 security/migrations, or hard debugging; ask, never assume, which model the owner's plan offers) | Plans, writes briefs, judges security findings, merges. A weak router costs more in retries than it saves; lowering effort to `medium` on routine queues cuts token use safely. |
 | worker | `sonnet`, effort low | Works inside a strict Allow list with a detailed brief. Raise to `opus` for a ticket that failed twice. |
 | tester | `sonnet`, effort medium | Red-green and mutation checks need care but follow a fixed procedure. |
 | reviewer | `opus` for auth, session, authorization, security; `sonnet` for tests and ordinary logic; none for text-only | Matches W-05. The router passes `model: sonnet` for the lower tier. |

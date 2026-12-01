@@ -26,5 +26,5 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 {{INBOX}}
 
 ## Done log
-Newest first: date, ID, one line, commit.
+Newest first: date, ID, one line, commit. Keep at most the latest 10 to 15 entries here so always-read context stays lean; move older entries to `docs/DONE_ARCHIVE.md` (or rely on `git log`).
 

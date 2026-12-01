@@ -67,4 +67,4 @@ Quote the real output of each step in the report. If a step fails, use `systemat
 
 ## 6. Report and stop
 Delete `.workflow-setup/` first and confirm with `ls -A` that it is gone.
-In plain language in the owner's language: what was created or merged, what was found (for `adopt`), the smoke test result, what was not verified, and the decisions waiting for the owner. Do not commit unless the owner asks. Name how to start the router on the owner's surface: `claude --agent router --model <router model> --effort high` in a terminal, or router mode in `.claude/settings.local.json` for the desktop app.
+In plain language in the owner's language: what was created or merged, what was found (for `adopt`), the smoke test result, what was not verified, and the decisions waiting for the owner. Do not commit unless the owner asks. Name how to start the router on the owner's surface: `claude --agent router --model <router model> --effort medium` (or `--effort high` for planning/Tier 2) in a terminal, or router mode in `.claude/settings.local.json` for the desktop app.

@@ -4,22 +4,22 @@ In force since setup ({{SETUP_DATE}}, W-04). Project rules in `CLAUDE.md` still 
 
 ## Starting a router session
 The router profile is `.claude/agents/router.md`. The flow is the same on every surface; only the way to start the router differs.
-- **Terminal (macOS, Linux, Windows):** from the project root, `claude --agent router --model {{ROUTER_MODEL}} --effort high`. An ordinary `claude` session keeps working as before.
+- **Terminal (macOS, Linux, Windows):** from the project root, `claude --agent router --model {{ROUTER_MODEL}} --effort medium` for routine Tier 1 queue runs (use `--effort high` for planning, Tier 2 security/migrations, or hard debugging). An ordinary `claude` session keeps working as before.
 - **Desktop app** (or any surface that cannot pass `--agent`): Turn router mode on by putting these keys in `.claude/settings.local.json` (personal, not committed), then open a new session in the project folder:
   ```json
   {
     "agent": "router",
     "model": "{{ROUTER_MODEL}}",
-    "effortLevel": "high",
+    "effortLevel": "medium",
     "env": { "WORKFLOW_SURFACE": "desktop" }
   }
   ```
-  While the keys are there, every new session in this project on this machine starts as the router. Remove the four keys to go back to ordinary sessions. Ask Claude in an ordinary session to switch it on or off; it is a one-file change.
+  Switch `effortLevel` to `"high"` for planning, Tier 2 security/migrations, or hard debugging. While the keys are there, every new session in this project on this machine starts as the router. Remove the four keys to go back to ordinary sessions. Ask Claude in an ordinary session to switch it on or off; it is a one-file change.
 
 ## Roles
 | Role | Model / effort | Task | Limits |
 |---|---|---|---|
-| router (main session) | {{ROUTER_MODEL}} / high | plan, brief, dispatch, verify, merge, write `TODO.md` | only writer of `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; in `PRD.md` only the Status and Evidence of a requirement; does not read raw source files |
+| router (main session) | {{ROUTER_MODEL}} / medium (high for planning/Tier 2) | plan, brief, dispatch, verify, merge, write `TODO.md` | only writer of `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; in `PRD.md` only the Status and Evidence of a requirement; does not read raw source files |
 | scoper | {{EXPLORE_MODEL}} / low | locate `path:line` and return a ready ticket draft | read-only, max 35-line report |
 | worker | {{WORKER_MODEL}} / low | implement one ticket in a worktree | only files in Allow, no commit |
 | tester | {{TESTER_MODEL}} / medium | red-green tests, mutation checks | only test files |
@@ -69,7 +69,7 @@ One round of fixes for reviewer findings may be verified by the router without a
   - `land "<commit-msg>"`: in `merge` mode (default), verifies the main checkout is on the working branch with no uncommitted non-doc changes, runs `guard.sh`, commits on `t/<ID>`, merges `--no-ff`, reruns `verify.sh` on the working branch **before** removing the worktree (rolling back the merge and keeping the worktree if post-merge verify fails); in `pr` mode, runs `guard.sh` and `verify.sh`, commits, pushes `t/<ID>`, opens a PR via `gh` when available, and removes the worktree.
   - `rm`: refuses a worktree with uncommitted changes (`WT_DISCARD=1` to discard on purpose), then removes it and runs `branch -d` (refuses if unmerged).
 - `guard.sh <wt> <base> <ticket>`: fails on a file outside Allow (`*` stays inside one directory; `**` crosses directories), an empty Allow list, a deleted test, an added skip/only/todo marker (in modified or new untracked test files), fewer assertion lines in test files, or any commit on the ticket branch above base (subagents must not commit). So the router runs guard **before** it commits.
-- `verify.sh <wt> <ticket>`: runs each non-comment line of the ticket's `verify` block, prints the last 25 lines and the exit code of each line, and fails if the block is missing or empty (supports optional `VERIFY_TIMEOUT` from `workflow.conf`).
+- `verify.sh <wt> <ticket>`: runs each non-comment line of the ticket's `verify` block, prints only the last 3 non-empty lines and exit code on pass (set `VERIFY_VERBOSE=1` for full tail) or the last 30 lines on failure, and fails if the block is missing or empty (supports optional `VERIFY_TIMEOUT` from `workflow.conf`).
 - `vault.sh sync|status|link <dir>|init <dir> [--link]|inbox <domain> <issue> [context] [idea]`: optional external Agent Vault helper (W-11). Reads `AGENT_VAULT_PATH` or gitignored `tools/workflow.local.conf` (`VAULT_PATH`); `sync` mirrors `*.md` files read-only into gitignored `.vault-cache/` and exits `0` quietly when unconfigured; `init <dir> [--link]` creates a minimal 3-file starter vault (`index.md`, `_TEMPLATE.md`, `_INBOX.md`) outside the repo without overwriting existing files; `inbox` appends one formatted note to `<vault>/_INBOX.md` (never touches active rules; run only after explicit owner approval).
 - `statusline.js`: status line that saves Claude Code's status JSON to `.claude/usage.json` for the usage checks below. Runs in the terminal only.
 
@@ -86,7 +86,7 @@ Add a line here for every pre-condition proven by a failed run; delete it once t
 
 ## Context and tokens
 - The router reads `TODO.md`, the active ticket, and subagent reports (max 40 lines). It does not read transcripts or full diffs.
-- Live state is in the ticket files, so compact or `/clear` at a ticket boundary loses nothing.
+- Live state is in the ticket files, so `/compact` at a ticket boundary (or `/clear` when switching to an unrelated task) loses nothing. Keep always-read docs lean: cap `TODO.md` `## Done log` to the latest 10 to 15 entries (archive older entries to `docs/DONE_ARCHIVE.md` or rely on `git log`), keep `HANDOFF.md` under 40 lines (current state only), and batch closely related small Tier 1 tweaks into one ticket rather than paying separate spawn costs for each.
 - Subagents do not see the conversation; all context is in the ticket.
 - **Optional Agent Vault (W-11):** at session start the router runs `tools/vault.sh sync` once (exits 0 quietly if no vault is configured). When `.vault-cache/index.md` exists, `scoper` performs a two-tier lookup (`index.md` -> matching `<domain>/index.md` -> at most 2 to 3 matching rules) and distills them into the ticket's `## Context` so `worker` and `tester` never browse the vault. Project docs always override vault rules; active vault rules stay 100% read-only from the project, and the router appends a 1-line candidate via `tools/vault.sh inbox` only after explicit owner approval.
 - Budget per ticket is in the ticket (`maxTurns`, retry max 2). Ticket size follows W-07: fits in about 60% of the agent's turn limit (tester max 6 to 8 mutations, worker about 8 files, reviewer 5 explicit check items); the brief names the tool-call limit for the report.
@@ -102,4 +102,4 @@ Add a line here for every pre-condition proven by a failed run; delete it once t
 ## Known limits
 - `.claude/settings.json` denies the Read tool on `.env`, `.env.local`, `.env.production`. This does not cover `cat` through Bash; that still prompts. Commits by subagents are caught by `guard.sh`, not by a global deny, because a global deny would also block commits the owner orders in the main session.
 - The router's Edit/Write tools cannot be limited per path; the discipline lives in the prompt.
-- `effort` in agent frontmatter is not documented to apply to the main session, so `--effort high` is part of the launch command.
+- `effort` in agent frontmatter is not documented to apply to the main session, so `--effort medium` (or `--effort high` for planning, Tier 2 security/migrations, or hard debugging) is part of the launch command.

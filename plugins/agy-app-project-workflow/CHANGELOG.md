@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-01)
+- Token and context hygiene optimizations (`W-07`):
+  - Made `tools/verify.sh` quiet on pass: prints only the last 3 non-empty lines plus `exit=0` (with a hidden-line count and `VERIFY_VERBOSE=1` override), while keeping the full 30-line tail on failures so green test logs do not bloat agent context.
+  - Added always-read doc limits in `TODO.md` (`## Done log` capped at the latest 10 to 15 entries; archive older lines to `docs/DONE_ARCHIVE.md` or rely on `git log`), `HANDOFF.md` (target under 40 lines, current state only), `WORKFLOW.md`, and `router/SKILL.md` (plus `/clear` reminder when switching to an unrelated task).
+  - Added guidance to batch closely related small Tier 1 tweaks into one ticket while keeping worktree and `guard.sh` isolation for application logic.
+  - Added automated tests for quiet-on-pass, `VERIFY_VERBOSE=1`, and full-tail-on-failure in `tests/test-tools.sh`.
+
 ## 0.5.0 (2026-12-01)
 - Added optional external Agent Vault integration (`W-11`) with two-tier anti-bloat retrieval and Failure-Driven Vaulting:
   - Added `tools/vault.sh` (`sync`, `status`, `link <dir>`, `init <dir> [--link]`, `inbox <domain> <issue> [context] [idea]`) reading `AGENT_VAULT_PATH` or gitignored `tools/workflow.local.conf` (`VAULT_PATH`). Exits `0` quietly when unconfigured; `sync` mirrors only `*.md` files read-only into gitignored `.vault-cache/` (excluding hidden dot-dirs, `node_modules`, `_wt`, and `.env`); `init` creates only three empty scaffold files (`index.md`, `_TEMPLATE.md`, `_INBOX.md`) outside the repo without overwriting existing files; `inbox` appends one formatted note exclusively to `<vault>/_INBOX.md` after explicit owner approval while keeping active vault rules 100% read-only.

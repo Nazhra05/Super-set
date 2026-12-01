@@ -11,7 +11,7 @@
       "name": "app-project-workflow",
       "source": "./plugins/app-project-workflow",
       "description": "For software projects: sets up a PRD, a concise architecture doc, a work board, session notes, optional external Agent Vault sync, and a risk-tiered ticket flow (plan, build, test, review) with upgrade support so Claude proves its work and stays in scope.",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "author": {
         "name": "Nazhra05"
       },

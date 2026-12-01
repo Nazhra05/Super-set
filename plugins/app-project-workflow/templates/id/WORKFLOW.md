@@ -4,22 +4,22 @@ Berlaku sejak setup ({{SETUP_DATE}}, W-04). Aturan project di `CLAUDE.md` tetap 
 
 ## Starting a router session
 Profil router adalah `.claude/agents/router.md`. Alurnya sama di setiap surface; yang berbeda hanya cara memulai router.
-- **Terminal (macOS, Linux, Windows):** dari root project, `claude --agent router --model {{ROUTER_MODEL}} --effort high`. Sesi `claude` biasa tetap bekerja seperti sebelumnya.
+- **Terminal (macOS, Linux, Windows):** dari root project, `claude --agent router --model {{ROUTER_MODEL}} --effort medium` untuk antrian rutin Tier 1 (pakai `--effort high` untuk planning, Tier 2 keamanan/migrasi, atau debugging rumit). Sesi `claude` biasa tetap bekerja seperti sebelumnya.
 - **Desktop app** (atau surface lain yang tidak bisa memberi `--agent`): nyalakan router mode dengan menaruh key berikut di `.claude/settings.local.json` (pribadi, tidak di-commit), lalu buka sesi baru di folder project:
   ```json
   {
     "agent": "router",
     "model": "{{ROUTER_MODEL}}",
-    "effortLevel": "high",
+    "effortLevel": "medium",
     "env": { "WORKFLOW_SURFACE": "desktop" }
   }
   ```
-  Selama key itu ada, setiap sesi baru di project ini pada mesin ini dimulai sebagai router. Hapus keempat key untuk kembali ke sesi biasa. Minta Claude di sesi biasa untuk menyalakan atau mematikannya; cukup mengubah satu file.
+  Ubah `effortLevel` ke `"high"` untuk planning, Tier 2 keamanan/migrasi, atau debugging rumit. Selama key itu ada, setiap sesi baru di project ini pada mesin ini dimulai sebagai router. Hapus keempat key untuk kembali ke sesi biasa. Minta Claude di sesi biasa untuk menyalakan atau mematikannya; cukup mengubah satu file.
 
 ## Peran
 | Peran | Model / effort | Tugas | Batas |
 |---|---|---|---|
-| router (sesi utama) | {{ROUTER_MODEL}} / high | merencanakan, menulis brief, dispatch, verify, merge, menulis `TODO.md` | satu-satunya penulis `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; di `PRD.md` hanya Status dan Bukti sebuah persyaratan; tidak membaca file kode mentah |
+| router (sesi utama) | {{ROUTER_MODEL}} / medium (high untuk planning/Tier 2) | merencanakan, menulis brief, dispatch, verify, merge, menulis `TODO.md` | satu-satunya penulis `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/`; di `PRD.md` hanya Status dan Bukti sebuah persyaratan; tidak membaca file kode mentah |
 | scoper | {{EXPLORE_MODEL}} / low | mencari `path:line` dan mengembalikan draf ticket siap pakai | read-only, laporan maksimal 35 baris |
 | worker | {{WORKER_MODEL}} / low | mengerjakan satu ticket di worktree | hanya file di Allow, tanpa commit |
 | tester | {{TESTER_MODEL}} / medium | test red-green, mutation check | hanya file test |
@@ -69,7 +69,7 @@ Satu putaran perbaikan atas temuan reviewer boleh diverifikasi router tanpa revi
   - `land "<pesan-commit>"`: pada mode `merge` (default), memastikan checkout utama berada di working branch tanpa perubahan non-dokumen yang belum di-commit, menjalankan `guard.sh`, commit di `t/<ID>`, merge `--no-ff`, menjalankan ulang `verify.sh` di working branch **sebelum** menghapus worktree (membatalkan merge dan mempertahankan worktree jika verify pasca-merge gagal); pada mode `pr`, menjalankan `guard.sh` dan `verify.sh`, commit, push `t/<ID>`, membuat PR lewat `gh` bila tersedia, lalu menghapus worktree.
   - `rm`: menolak worktree dengan perubahan yang belum di-commit (`WT_DISCARD=1` untuk sengaja membuangnya), lalu menghapusnya dan menjalankan `branch -d` (menolak kalau belum di-merge).
 - `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow (`*` hanya satu direktori; `**` lintas direktori), daftar Allow kosong, test yang dihapus, penanda skip/only/todo yang ditambahkan (baik di file test lama maupun file test baru yang untracked), baris assertion yang berkurang di file test, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
-- `verify.sh <wt> <ticket>`: menjalankan setiap baris non-komentar di blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris, serta gagal jika blok tidak ada atau kosong (mendukung `VERIFY_TIMEOUT` opsional dari `workflow.conf`).
+- `verify.sh <wt> <ticket>`: menjalankan setiap baris non-komentar di blok `verify` ticket, hanya mencetak 3 baris non-kosong terakhir dan exit code saat lulus (atur `VERIFY_VERBOSE=1` untuk output lengkap) atau 30 baris terakhir saat gagal, serta gagal jika blok tidak ada atau kosong (mendukung `VERIFY_TIMEOUT` opsional dari `workflow.conf`).
 - `vault.sh sync|status|link <dir>|init <dir> [--link]|inbox <domain> <issue> [context] [idea]`: helper opsional untuk Agent Vault eksternal (W-11). Membaca `AGENT_VAULT_PATH` atau `tools/workflow.local.conf` yang di-gitignore (`VAULT_PATH`); `sync` menyalin file `*.md` secara read-only ke `.vault-cache/` (di-gitignore) dan exit `0` dengan senyap bila belum dikonfigurasi; `init <dir> [--link]` membuat 3 file kerangka kosong (`index.md`, `_TEMPLATE.md`, `_INBOX.md`) di luar repo tanpa menimpa file yang sudah ada; `inbox` menambahkan 1 baris catatan terformat ke `<vault>/_INBOX.md` (tidak pernah menyentuh aturan aktif; dijalankan hanya setelah persetujuan eksplisit pemilik).
 - `statusline.js`: status line yang menyimpan JSON status Claude Code ke `.claude/usage.json` untuk pengecekan pemakaian di bawah. Hanya berjalan di terminal.
 
@@ -86,7 +86,7 @@ Tambahkan satu baris di sini untuk setiap prasyarat yang dibuktikan oleh run yan
 
 ## Context and tokens
 - Router membaca `TODO.md`, ticket aktif, dan laporan subagent (maksimal 40 baris). Router tidak membaca transkrip atau diff lengkap.
-- Status terkini ada di file ticket, jadi compact atau `/clear` di batas ticket tidak menghilangkan apa pun.
+- Status terkini ada di file ticket, jadi `/compact` di batas ticket (atau `/clear` saat pindah ke task yang sama sekali tidak terkait) tidak menghilangkan apa pun. Jaga dokumen yang selalu dibaca tetap ramping: batasi `## Done log` di `TODO.md` maksimal 10 sampai 15 entri terbaru (arsipkan entri lama ke `docs/DONE_ARCHIVE.md` atau andalkan `git log`), jaga `HANDOFF.md` di bawah 40 baris (status terkini saja), dan gabungkan (batch) perbaikan kecil Tier 1 yang saling terkait ke satu ticket agar tidak membayar biaya spawn terpisah.
 - Subagent tidak melihat percakapan; semua konteks ada di ticket.
 - **Agent Vault opsional (W-11):** di awal sesi router menjalankan `tools/vault.sh sync` sekali (langsung exit 0 bila belum dikonfigurasi). Bila `.vault-cache/index.md` ada, `scoper` melakukan lookup dua tingkat (`index.md` -> `<domain>/index.md` yang cocok -> maksimal 2 sampai 3 aturan relevan) lalu menyaringnya ke `## Context` ticket sehingga `worker` dan `tester` tidak pernah menelusuri vault. Dokumen project selalu menang atas aturan vault; aturan aktif di vault tetap 100% read-only dari project, dan router menambahkan 1 baris kandidat lewat `tools/vault.sh inbox` hanya setelah persetujuan eksplisit pemilik.
 - Budget per ticket ada di ticket (`maxTurns`, retry maksimal 2). Ukuran ticket mengikuti W-07: muat dalam sekitar 60% batas giliran agent (tester maksimal 6 sampai 8 mutasi, worker sekitar 8 file, reviewer 5 butir cek eksplisit); brief menyebut batas tool call untuk laporan.
@@ -102,4 +102,4 @@ Tambahkan satu baris di sini untuk setiap prasyarat yang dibuktikan oleh run yan
 ## Batasan yang diketahui
 - `.claude/settings.json` menolak tool Read untuk `.env`, `.env.local`, `.env.production`. Ini tidak mencakup `cat` lewat Bash; itu tetap memunculkan prompt. Commit oleh subagent ditangkap `guard.sh`, bukan oleh deny global, karena deny global juga akan memblokir commit yang diperintahkan pemilik di sesi utama.
 - Tool Edit/Write milik router tidak bisa dibatasi per path; disiplinnya ada di prompt.
-- `effort` di frontmatter agent tidak terdokumentasi berlaku untuk sesi utama, jadi `--effort high` menjadi bagian dari perintah peluncuran.
+- `effort` di frontmatter agent tidak terdokumentasi berlaku untuk sesi utama, jadi `--effort medium` (atau `--effort high` untuk planning, Tier 2 keamanan/migrasi, atau debugging rumit) menjadi bagian dari perintah peluncuran.
