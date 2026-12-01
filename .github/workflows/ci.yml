@@ -1,0 +1,37 @@
+name: App Workflow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run cross-harness parity and manifest checks
+        run: bash tests/test-parity.sh
+
+      - name: Run guard, verify, and worktree tests
+        run: bash tests/test-tools.sh
+
+      - name: Run Antigravity env-guard hook tests
+        run: node tests/test-env-guard.mjs
