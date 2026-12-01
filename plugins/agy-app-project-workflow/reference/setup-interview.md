@@ -13,7 +13,7 @@ Start by explaining the defaults in `.workflow-setup/README.md`, section "Opinio
 | Placeholder | Question | Notes |
 |---|---|---|
 | `{{PROJECT_NAME}}` | Project name | Short name used in docs and agent prompts. |
-| `{{PROJECT_ROOT}}`, `{{PROJECT_ROOT_FWD}}` | Project root | Absolute path; `_FWD` is the same path with forward slashes. Never assume; confirm the current directory with the owner. |
+| `{{PROJECT_ROOT}}` | Project root | Absolute path. Never assume; confirm the current directory with the owner. |
 | `{{PROJECT_SUMMARY}}` | What the project is, for whom, and why | Two to four sentences. |
 | `{{OWNER_ROLE}}` | Who the owner is | For example "single developer", "small team lead". |
 | `{{OWNER_LANGUAGE}}` | Language for replies to the owner | Default: the language the owner writes in. |

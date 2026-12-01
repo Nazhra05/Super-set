@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 (2026-12-01)
+- Fixed `.agents/hooks.json` and `tools/env-guard.js` stability in Antigravity: narrowed `PreToolUse` `matcher` from `read_file|edit_file|write_file|run_command` to `read_file` (matching Claude Code's `Read(**/.env)` model so `env-guard` never overrides Antigravity's Tool Execution Policy on `run_command`/write tools or causes false blocks on shell commands), switched `command` to the portable relative path `node ../tools/env-guard.js` (hooks run with cwd `.agents/`), and raised `timeout` from `5` to `15` seconds for parallel reads on Windows.
+
 ## 0.4.0 (2026-12-01)
 - Temporarily removed the UI design flow (`DESIGN.md`, `designer` subagent, `ui-design` skill, `reference/design.md`, and `taste-skill`/`agent-browser` integration from 0.3.0) so UI design can be replanned separately with stronger upfront architecture.
 - Updated Gemini model recommendations: **Gemini 4 Neon** for the main router and heavy subagent work (`inherit` for security/auth `reviewer` and escalated `worker` retries), **Gemini 4 Hydrogen** (`flash`) for routine `worker`, `tester`, and ordinary-logic `reviewer`, and **Gemini 3.1 Flash Lite** (`flash_lite`) for `Explore` and `scoper` (with an option to raise `scoper` to `flash` on large codebases).

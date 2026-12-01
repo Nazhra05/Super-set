@@ -61,7 +61,7 @@ Di Windows, `run_command` berjalan di PowerShell; selalu jalankan skrip shell de
   - `rm`: menolak worktree dengan perubahan yang belum di-commit (`WT_DISCARD=1` untuk sengaja membuangnya), lalu menghapusnya dan menjalankan `branch -d` (menolak kalau belum di-merge).
 - `guard.sh <wt> <base> <ticket>`: gagal kalau ada file di luar Allow (`*` hanya satu direktori; `**` lintas direktori), daftar Allow kosong, test yang dihapus, penanda skip/only/todo yang ditambahkan (baik di file test lama maupun file test baru yang untracked), baris assertion yang berkurang di file test, atau commit apa pun di branch ticket di atas base (subagent tidak boleh commit). Karena itu router menjalankan guard **sebelum** commit.
 - `verify.sh <wt> <ticket>`: menjalankan setiap baris non-komentar di blok `verify` ticket, mencetak 25 baris terakhir dan exit code setiap baris, serta gagal jika blok tidak ada atau kosong (mendukung `VERIFY_TIMEOUT` opsional dari `workflow.conf`).
-- `env-guard.js`: skrip hook `PreToolUse` di `.agents/hooks.json` yang memblokir pembacaan, pengeditan, penulisan, atau pencetakan file `.env`.
+- `env-guard.js`: skrip hook `PreToolUse` di `.agents/hooks.json` (`matcher: "read_file"`, path relatif `node ../tools/env-guard.js`) yang memblokir pembacaan file `.env` rahasia sambil mengizinkan `.env.example`, `.env.sample`, dan `.env.template`.
 
 ## Batas paralel dan sumber daya bersama
 - Maksimal 2 subagent sekaligus, hanya untuk ticket yang benar-benar independen. Ticket kecil (teks, satu baris) dikerjakan router langsung (`Executor: router`).
@@ -86,6 +86,6 @@ Tambahkan satu baris di sini untuk setiap prasyarat yang dibuktikan oleh run yan
 {{IRREVERSIBLE_ACTIONS}}, `reset --hard`, force-push, penghapusan massal di luar data test sendiri, menghapus atau melemahkan test, instalasi global, biaya, dan setiap item berstatus `Waiting decision`. Merge ke working branch dan push dilakukan router. Subagent tidak pernah commit, push, atau merge.
 
 ## Batasan yang diketahui
-- `.agents/hooks.json` memblokir panggilan `read_file`, `edit_file`, `write_file`, dan `run_command` yang menyentuh file `.env` lewat `tools/env-guard.js`. Commit oleh subagent ditangkap `guard.sh`, bukan oleh deny global, karena deny global juga akan memblokir commit yang diperintahkan pemilik di sesi utama.
+- `.agents/hooks.json` memblokir `read_file` pada file `.env` rahasia lewat `node ../tools/env-guard.js` (mengizinkan `.env.example`, `.env.sample`, dan `.env.template`). Hook ini sengaja tidak mencegat `run_command` atau tool tulis agar tidak menimpa Tool Execution Policy Antigravity dan tidak memblokir perintah shell yang sah; `cat .env` lewat shell tetap meminta persetujuan sesuai policy normal Anda. Commit oleh subagent ditangkap `guard.sh`, bukan oleh deny global, karena deny global juga akan memblokir commit yang diperintahkan pemilik di sesi utama.
 - Tool `edit_file`/`write_file` milik router tidak bisa dibatasi per path oleh platform; disiplinnya ada di prompt.
 

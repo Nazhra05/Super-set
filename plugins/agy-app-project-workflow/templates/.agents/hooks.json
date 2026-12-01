@@ -2,16 +2,15 @@
   "env-guard": {
     "PreToolUse": [
       {
-        "matcher": "read_file|edit_file|write_file|run_command",
+        "matcher": "read_file",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"{{PROJECT_ROOT_FWD}}/tools/env-guard.js\"",
-            "timeout": 5
+            "command": "node ../tools/env-guard.js",
+            "timeout": 15
           }
         ]
       }
     ]
   }
 }
-

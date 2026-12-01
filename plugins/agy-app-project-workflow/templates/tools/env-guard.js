@@ -1,46 +1,32 @@
 #!/usr/bin/env node
-// Antigravity PreToolUse hook: blocks reading, editing, writing, or printing secret .env files
-// while allowing safe template files (.env.example, .env.sample, .env.template).
+// Antigravity PreToolUse hook: blocks reading secret .env files (matched on read_file in .agents/hooks.json)
+// while allowing non-secret templates (.env.example, .env.sample, .env.template).
+// Scoped away from run_command/write tools so it never overrides Antigravity's Tool Execution Policy
+// or causes false blocks on shell commands.
 let raw = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => { raw += chunk; });
 process.stdin.on("end", () => {
   const safeTemplateRe = /(^|[\\/])\.env\.(example|sample|template)$/i;
   const envPathRe = /(^|[\\/])\.env(\.|$)/i;
-  const envCmdTokenRe = /(?:^|[\s"'`=;(|&])([^\s"'`=;(|&]*[\\/])?(\.env(?:\.[a-zA-Z0-9_-]+)?)(?=$|[\s"'`;)|&])/gi;
 
   try {
     const input = JSON.parse(raw || "{}");
     const tc = input.toolCall || {};
     const args = tc.args || {};
-    const pathArg = String(args.Path || "").trim();
-    const cmdArg = String(args.CommandLine || "").trim();
+    const pathArg = String(args.Path || args.path || "").trim();
 
     if (pathArg && envPathRe.test(pathArg) && !safeTemplateRe.test(pathArg)) {
       process.stdout.write(JSON.stringify({
         decision: "deny",
-        reason: "Access to .env files is blocked by project workflow rules (env-guard). Use .env.example or .env.template for non-secret templates."
+        reason: "Reading secret .env files is blocked by project workflow rules (env-guard). Use .env.example or .env.template for non-secret templates."
       }));
       return;
-    }
-
-    if (cmdArg && !/\bgit\s+ls-files\b/.test(cmdArg)) {
-      let match;
-      while ((match = envCmdTokenRe.exec(cmdArg)) !== null) {
-        const token = (match[2] || "").toLowerCase();
-        if (token !== ".env.example" && token !== ".env.sample" && token !== ".env.template") {
-          process.stdout.write(JSON.stringify({
-            decision: "deny",
-            reason: "Shell commands referencing secret .env files are blocked by project workflow rules (env-guard)."
-          }));
-          return;
-        }
-      }
     }
   } catch (_) {
     process.stdout.write(JSON.stringify({
       decision: "ask",
-      reason: "env-guard could not parse the hook payload; confirm this tool call does not access .env files."
+      reason: "env-guard could not parse the hook payload; confirm this read does not access secret .env files."
     }));
     return;
   }

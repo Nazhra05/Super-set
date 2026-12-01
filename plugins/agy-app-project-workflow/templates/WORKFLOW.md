@@ -61,7 +61,7 @@ On Windows, `run_command` runs in PowerShell; always invoke shell scripts with `
   - `rm`: refuses a worktree with uncommitted changes (`WT_DISCARD=1` to discard on purpose), then removes it and runs `branch -d` (refuses if unmerged).
 - `guard.sh <wt> <base> <ticket>`: fails on a file outside Allow (`*` stays inside one directory; `**` crosses directories), an empty Allow list, a deleted test, an added skip/only/todo marker (in modified or new untracked test files), fewer assertion lines in test files, or any commit on the ticket branch above base (subagents must not commit). So the router runs guard **before** it commits.
 - `verify.sh <wt> <ticket>`: runs each non-comment line of the ticket's `verify` block, prints the last 25 lines and the exit code of each line, and fails if the block is missing or empty (supports optional `VERIFY_TIMEOUT` from `workflow.conf`).
-- `env-guard.js`: `PreToolUse` hook script configured in `.agents/hooks.json` that blocks reading, editing, writing, or printing `.env` files.
+- `env-guard.js`: `PreToolUse` hook script configured in `.agents/hooks.json` (`matcher: "read_file"`, relative path `node ../tools/env-guard.js`) that blocks reading secret `.env` files while allowing `.env.example`, `.env.sample`, and `.env.template`.
 
 ## Parallel limits and shared resources
 - Max 2 subagents at once, only for truly independent tickets. Small tickets (text, one line) are done by the router directly (`Executor: router`).
@@ -86,6 +86,6 @@ Add a line here for every pre-condition proven by a failed run; delete it once t
 {{IRREVERSIBLE_ACTIONS}}, `reset --hard`, force-push, bulk deletes beyond your own test data, deleting or weakening tests, global installs, costs, and any item with status `Waiting decision`. Merging into the working branch and pushing are done by the router. Subagents never commit, push, or merge.
 
 ## Known limits
-- `.agents/hooks.json` blocks `read_file`, `edit_file`, `write_file`, and `run_command` calls that reference `.env` files via `tools/env-guard.js`. Commits by subagents are caught by `guard.sh`, not by a global deny, because a global deny would also block commits the owner orders in the main session.
+- `.agents/hooks.json` blocks `read_file` on secret `.env` files via `node ../tools/env-guard.js` (allowing `.env.example`, `.env.sample`, and `.env.template`). It intentionally does not intercept `run_command` or write tools so it never overrides Antigravity's Tool Execution Policy or blocks legitimate shell commands; `cat .env` through the shell still prompts under your normal policy. Commits by subagents are caught by `guard.sh`, not by a global deny, because a global deny would also block commits the owner orders in the main session.
 - The router's `edit_file`/`write_file` tools cannot be limited per path by the platform; the discipline lives in the prompt.
 

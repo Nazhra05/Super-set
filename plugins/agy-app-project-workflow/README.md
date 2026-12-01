@@ -70,7 +70,7 @@ Setup explains these and asks which to change; afterwards, change them in the fi
 - Docs: `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `WORKFLOW.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md`, `tickets/_TEMPLATE.md`, in English or Indonesian.
 - `.agents/agents/`: `scoper`, `worker`, `tester`, `reviewer`, `Explore`.
 - `.agents/skills/`: `router`, `verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`.
-- `.agents/hooks.json` + `tools/env-guard.js`: `PreToolUse` hook that blocks reading, editing, writing, or running shell commands on secret `.env` files while allowing `.env.example`, `.env.sample`, and `.env.template`.
+- `.agents/hooks.json` + `tools/env-guard.js`: `PreToolUse` hook on `read_file` (using relative `node ../tools/env-guard.js`) that blocks reading secret `.env` files while allowing `.env.example`, `.env.sample`, and `.env.template` without interfering with shell execution policies.
 - `tools/`: `workflow.conf`, `wt.sh` (worktrees + rollback + PR mode), `guard.sh`, `verify.sh`, `env-guard.js`.
 
 ## Requirements
