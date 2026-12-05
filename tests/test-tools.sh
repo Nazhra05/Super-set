@@ -471,6 +471,13 @@ else
   fail=$((fail + 1))
 fi
 
+cat > "$LPROJ/tickets/L1.md" <<'EOF'
+# L1
+## Allow
+- `src/index.ts`
+EOF
+assert_ok "guard.sh ignores linked WORKTREE_LINK_DIRS symlink cleanly" bash "$LPROJ/tools/guard.sh" "$LPROJ/_wt/L1-app" main "$LPROJ/tickets/L1.md"
+
 mkdir -p "$LPROJ/_wt/GHOST-app"
 status_out="$(bash "$LPROJ/tools/wt.sh" status app 2>&1)"
 if printf '%s\n' "$status_out" | grep -q "links=1" && printf '%s\n' "$status_out" | grep -q "_wt/GHOST-app (unregistered leftover)"; then

@@ -184,6 +184,17 @@ prepare_deps() {
       else
         ln -s "$repo_dir/$dir" "$wt_dir/$dir"
       fi
+      # A trailing-slash `.gitignore` rule (e.g. `node_modules/`) matches directories but NOT POSIX symlinks.
+      # Record `/<dir>` in git's local info/exclude so symlinks stay ignored by status, guard.sh, and git add -A.
+      local clean_dir exclude_dir exclude_file
+      clean_dir="${dir#./}"
+      clean_dir="${clean_dir%/}"
+      exclude_dir="$(cd "$wt_dir" && cd "$(git rev-parse --git-common-dir)" && pwd)/info"
+      exclude_file="$exclude_dir/exclude"
+      mkdir -p "$exclude_dir"
+      if [ ! -f "$exclude_file" ] || ! grep -Fqx "/$clean_dir" "$exclude_file"; then
+        printf '/%s\n' "$clean_dir" >> "$exclude_file"
+      fi
       linked=$((linked + 1))
       if [ -n "$lockfile" ]; then
         echo "deps: linked $dir (lockfile $lockfile matches; use --fresh-deps when changing dependencies)"
