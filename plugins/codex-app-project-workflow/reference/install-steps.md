@@ -15,6 +15,7 @@ List every file the setup will create or change in the project, marked `new` or 
 | `.codex/agents/{scoper,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.codex/agents/` |
 | `.codex/skills/router/SKILL.md` | `TEMPLATES/.codex/skills/router/SKILL.md` |
 | `.codex/skills/` (5 discipline skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.codex/skills/`, copied unchanged |
+| `.codex/skills/first-time-user-review/` (web UI projects only, opt-in) | `TEMPLATES/.codex/skills/first-time-user-review/`, copied unchanged when the project has a web UI (skip for CLI/API/library-only repos) |
 | `.gitattributes` | `TEMPLATES/.gitattributes` |
 | `.gitignore` | lines below |
 
@@ -25,7 +26,7 @@ If a file with the same path already exists, never replace it. Merge instead:
 - `.gitattributes`, `.gitignore`: append missing lines only.
 
 ## 2. Copy and fill
-1. Copy the files. Use `cp` for the five discipline skills so they stay byte-identical to the plugin copy.
+1. Copy the files. Use `cp` for the five discipline skills so they stay byte-identical to the plugin copy; copy `first-time-user-review/` only if the project has a web UI and the owner opted in (skip for backend/API/CLI-only projects).
 2. Replace every `{{PLACEHOLDER}}` with the interview answers.
 3. Check none is left: `bash -c 'grep -rn "{{" AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md ARCHITECTURE.md tickets/_TEMPLATE.md tools/ .codex/agents/ .codex/skills/router/'` must print nothing.
 4. Ensure LF line endings and execute bits on scripts: `bash -c "chmod +x tools/*.sh && grep -c $'\r' tools/*.sh tools/workflow.conf"` must print 0 for each file. On Windows the file system does not store the execute bit, so when the scripts are committed also run `git update-index --chmod=+x tools/*.sh`; otherwise macOS and Linux clones get non-executable scripts.

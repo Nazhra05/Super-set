@@ -3,6 +3,7 @@
 - **Repo:** <repo alias from tools/workflow.conf>
 - **Requirement:** <FR-xx from PRD.md, or `-` for tests, hygiene, docs>
 - **Tier:** 0 (trivial/router) | 1 (standard) | 2 (high-risk: auth/security/migration/core logic)
+- **Execution:** direct | isolated (<one-line reason: sequential/clean vs concurrency/conflict/fresh-deps, W-10>)
 - **Executor:** router | worker | tester (then reviewer)
 - **Model/effort:** (agent default; write only when different, with the reason)
 - **Budget:** maxTurns = agent limit (tester/worker 40, reviewer 30), target about 60%; report no later than tool call (limit - 8); retry max 2 (W-07)
@@ -11,10 +12,10 @@
 - **Test depth:** (one line: why new tests are or are not needed, W-06)
 
 ## Goal
-One paragraph: what must be different after this ticket, and why.
+One short paragraph: the owner's cleaned-up request (what must be different after this ticket, and why). Keep it lean without micromanaging implementation details (W-11).
 
 ## Context
-Only what the agent needs: file paths and line ranges, relevant pitfalls from `CLAUDE.md`, `DECISIONS.md` refs, and at most 2 to 3 distilled rules from `.vault-cache/` when an external Agent Vault is configured (project docs always override vault rules, W-11). Subagents do not see the conversation.
+Only what the agent needs: narrow target file paths and line ranges, visual/reference file paths (with a 1-line note on the owner's intent) so `worker` and `reviewer` inspect them directly, relevant pitfalls from `CLAUDE.md`, `DECISIONS.md` refs, and exact `<repo-root>/.vault-cache/<domain>/<rule>.md` file paths (at most 2 to 3, not summarized) when an external Agent Vault is configured (project docs always override vault rules, W-11). Subagents do not see the conversation.
 
 ## Allow
 One glob per line in backticks (relative to the repo root). Anything outside is a violation for `tools/guard.sh`.
@@ -33,7 +34,7 @@ Router checklist before dispatch:
 - Other findings: write them in the Report as Inbox candidates, do not act on them.
 
 ## Verify
-Each line runs in the worktree through `tools/verify.sh`. Exit 0 = pass.
+Each line runs in the assigned workspace through `tools/verify.sh`. Exit 0 = pass.
 ```verify
 {{DEFAULT_VERIFY}}
 ```

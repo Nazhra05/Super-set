@@ -41,7 +41,7 @@ Tambahkan entri hanya setelah terbukti oleh output perintah, dengan tanggal.
 - TDD hanya untuk logika bisnis (lokasinya di `AGENTS.md`).
 - Perintah review bawaan: `/code-review`, `/simplify`, `/security-review`.
 - Jangan menambah skill atau hook yang memaksa ritual sebelum setiap balasan, atau skill worktree atau subagent terpisah; alur ticket sudah mencakupnya (W-04, W-08).
-- **Alur ticket (W-04):** membagi kerja ke worktree dan subagent hanya lewat `WORKFLOW.md`, dalam sesi router (terminal atau desktop, lihat di sana). Di luar alur itu, subagent dibuat hanya kalau saya minta. Aturan 1 sampai 8 berlaku untuk setiap agent.
+- **Alur ticket (W-04, W-10):** eksekusi adaptif (Direct Execution di checkout utama atau Isolated Execution di worktree) dan delegasi subagent hanya lewat `WORKFLOW.md`, dalam sesi router (terminal atau desktop, lihat di sana). Di luar alur itu, subagent dibuat hanya kalau saya minta. Aturan 1 sampai 8 berlaku untuk setiap agent.
 
 ## Peta dokumen (baca yang dibutuhkan task, bukan semuanya)
 `PRD.md` (apa dan mengapa) · `ARCHITECTURE.md` (peta modul, model data, kontrak API dan batas auth) · `WORKFLOW.md` (alur ticket) · `TODO.md` (satu-satunya papan kerja) · `HANDOFF.md` (status sesi terakhir, mulai dari sini) · `DECISIONS.md` (keputusan dan yang menunggu) · `AGENTS.md` (aturan kode dan test untuk semua agent){{EXTRA_DOCS}}

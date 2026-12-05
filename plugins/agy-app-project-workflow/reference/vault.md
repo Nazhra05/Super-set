@@ -17,8 +17,8 @@ This feature is completely optional (W-11). Projects without a vault run with ze
 ## How it works in the ticket flow (anti-bloat)
 
 1. **Read-only sync at session start:** the `router` runs `bash tools/vault.sh sync` once per session. When configured, it mirrors only `*.md` files (skipping hidden dot-folders like `.git` or `.obsidian` and `node_modules`) into gitignored `.vault-cache/`. It never modifies the external vault.
-2. **Two-tier lookup in `scoper`:** when `.vault-cache/index.md` exists, `scoper` reads `.vault-cache/index.md` -> opens ONLY the matching `<domain>/index.md` -> opens **at most 2 to 3 rule files** whose `Trigger` matches the ticket. It distills only the applicable principles, minimal pattern, and checklist items into the ticket's `## Context`.
-3. **Zero vault browsing in worktrees:** `worker` and `tester` in `_wt/` never browse `.vault-cache/`; they follow only what is compiled into `tickets/<ID>.md`.
+2. **Two-tier lookup in `scoper` (exact file paths, no summarizing):** when `.vault-cache/index.md` exists, `scoper` reads `.vault-cache/index.md` -> opens ONLY the matching `<domain>/index.md` -> matches the task against the `Trigger` column and records **at most 2 to 3 exact `<repo-root>/.vault-cache/<domain>/<rule>.md` file paths** in the ticket's `## Context` without summarizing them (short 20 to 50 line rules lose their concrete checklists when distilled).
+3. **Direct full-file reading and self-trigger in `worker` and `reviewer`:** `worker` and `reviewer` read the listed full rule files directly before coding or reviewing. If a new concern arises mid-task that was not listed, they may check the `Trigger` table in `<repo-root>/.vault-cache/<domain>/index.md` and open only the matching rule file (never the entire vault).
 4. **Project docs always win:** rules in `ARCHITECTURE.md`, `DECISIONS.md`, and `CLAUDE.md`/`AGENTS.md` always override general vault rules.
 
 ## Failure-Driven Vaulting (growing a vault without stalling shipping)

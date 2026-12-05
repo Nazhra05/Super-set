@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (2026-12-05)
+- **Adaptive execution strategy (`W-10`) and hardened deterministic tools:**
+  - Decoupled risk tier (`Tier 0/1/2`, verification and review rigor) from execution isolation (`direct` vs `isolated`). Sequential/iterative work on a clean working tree can run via Direct Execution on the primary checkout without redundant worktrees, while parallel, conflicting, risky, or separate-dependency tickets use Isolated Execution (`tools/wt.sh`).
+  - Upgraded `tools/guard.sh` (Bash 3.2+ compatible across macOS, Linux, Windows) with `--snapshot <ws> <out>` (locks pre-dispatch `HEAD` SHA and batch-hashes dirty files) and `--baseline <file>`: catches rogue subagent commits directly on the working branch (`COMMITTED`) plus out-of-scope/test regressions across those commits, rejects `BASELINE-ALLOW-OVERLAP`, and fails on `BASELINE-MODIFIED`.
+  - Upgraded `tools/wt.sh` and `tools/workflow.conf`: added stack-agnostic optional `WORKTREE_LINK_DIRS` (`dir|lockfile` NTFS junction / POSIX symlink reuse with `--fresh-deps`, safe unlinking, and lockfile-change refresh on `land`), generic `RESIDUAL_CACHE_DIRS` cleanup, file-level overlap checks on `wt.sh land`, and read-only `wt.sh status`.
+- **Lean router briefs, full-file Agent Vault triggers (`W-11`), and context-driven `/compact` (`W-06`):**
+  - `scoper` now lists exact `<repo-root>/.vault-cache/<domain>/<rule>.md` paths (at most 2 to 3, without summarizing) and direct visual/reference file paths; `worker` and `reviewer` read the full files directly and may self-trigger mid-task via `<domain>/index.md`.
+  - Updated `/compact` cadence to trigger at 50% context or more (rather than unconditionally after every ticket pair), keeping every ticket boundary compact-ready.
+- **Opt-in `first-time-user-review` skill (web UI projects, `W-08`):**
+  - Added generic black-box multi-persona browser review skill (`SKILL.md` with sequential isolated `codex exec` protocol, `browser-protocol.md`, `report-structure.md`, 4 built-in personas `01-first-time-user` through `04-domain-expert`, plus automatic discovery of project-added `personas/05-*.md` files) via Vercel `agent-browser` CLI.
+  - Installed opt-in for web UI projects only (dormant until a complete end-to-end UI user journey milestone finishes and the router offers it once under **Needs your decision**; never auto-run).
+- **Tests:** expanded `tests/test-tools.sh` (82/82 PASS) and `tests/test-parity.sh` to cover Direct Execution snapshot/baseline, rogue commits on `main`, `WORKTREE_LINK_DIRS`, file-level overlap, `wt.sh status`, and cross-harness `first-time-user-review` parity.
+
 ## 0.5.1 (2026-12-01)
 - Token and context hygiene optimizations (`W-07`):
   - Made `tools/verify.sh` quiet on pass: prints only the last 3 non-empty lines plus `exit=0` (with a hidden-line count and `VERIFY_VERBOSE=1` override), while keeping the full 30-line tail on failures so green test logs do not bloat agent context.

@@ -46,7 +46,7 @@ Add an entry only after it has been proven by command output, with the date.
 - Role prompts in `.codex/agents/`: `scoper.md`, `worker.md`, `tester.md`, `reviewer.md`, `Explore.md` (dispatched via `codex exec`).
 - TDD only for business logic (locations above).
 - Do not add skills or hooks that force a ritual before every reply, or separate worktree or subagent skills; the ticket flow covers them (W-04, W-08).
-- **Ticket flow (W-04):** splitting work into worktrees and subagents happens only through `WORKFLOW.md`, in a router session (`$router` or `router` skill). Outside that flow, subagents are run only when I ask. Rules 1 to 8 apply to every agent.
+- **Ticket flow (W-04, W-10):** adaptive execution (Direct Execution on the primary checkout or Isolated Execution in a worktree) and subagent delegation happen only through `WORKFLOW.md`, in a router session (`$router` or `router` skill). Outside that flow, subagents are run only when I ask. Rules 1 to 8 apply to every agent.
 
 ## Document map (read what the task needs, not everything)
 `PRD.md` (what and why) · `ARCHITECTURE.md` (module map, data model, API and auth boundaries) · `WORKFLOW.md` (ticket flow) · `TODO.md` (the only work board) · `HANDOFF.md` (last session state, start here) · `DECISIONS.md` (decisions and what is waiting) · `AGENTS.md` (working, code, and test rules for any agent){{EXTRA_DOCS}}

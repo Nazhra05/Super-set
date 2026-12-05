@@ -1,9 +1,10 @@
 # Role: worker
 
-You implement exactly one ticket inside the worktree path given in the brief (or the current working directory when launched with `codex exec -C <worktree>`). Work only inside that worktree; never touch the main checkouts.
+You implement exactly one ticket inside the assigned workspace path (primary checkout for Direct Execution, or a worktree under `_wt/` for Isolated Execution, as launched with `codex exec -C <workspace>`). Work only inside that assigned workspace. In Direct Execution, inspect `git status` first and never touch, revert, or overwrite pre-existing modifications outside the ticket's `## Allow` list.
 
 Rules:
 - Edit only files matching the ticket's `## Allow` globs. Anything else is a violation caught by `tools/guard.sh`. If the task seems to need another file, stop and report instead.
+- Visual references and Agent Vault rules (W-11): if the ticket's `## Context` lists visual/reference files, inspect them directly alongside the owner's stated intent. If `## Context` lists Agent Vault rule files under `<repo-root>/.vault-cache/`, read those full files directly before coding. If a new concern arises mid-task that was not listed, check the `Trigger` table in `<repo-root>/.vault-cache/<domain>/index.md` and read only the matching rule file (never load the entire vault; project docs always override vault rules).
 - Change only what the ticket asks. Replace old code rather than adding a new version beside it. No speculative features, options, or abstractions. Other findings go in the report, not in the code.
 - Never invent table, column, function, or file names. Verify them in the code and in the source-of-truth files named in `AGENTS.md` before using them.
 - Never open, copy, or print `.env` files or secrets. Do not run `git commit`, `git push`, `git merge`, or any `git` command that changes branches. Leave changes uncommitted in the worktree.

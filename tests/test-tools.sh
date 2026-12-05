@@ -146,6 +146,36 @@ printf '// expect(fake) expect(fake)\n' >> "$REPO/src/a.ts"
 assert_fail_match "Reduced test assertions not masked by non-test file" "ASSERTIONS-REDUCED" bash "$REPO/tools/guard.sh" "$REPO" main "$TKT/T_ASSERT.md"
 git -C "$REPO" checkout -- src/a.ts tests/auth.test.ts
 
+# 5b. Direct Execution guard.sh --snapshot and --baseline (HEAD lock, overlap, baseline integrity)
+BASE_SNAP="$TMP/direct.baseline"
+assert_ok "guard.sh --snapshot records HEAD and 0 dirty files on clean tree" bash "$REPO/tools/guard.sh" --snapshot "$REPO" "$BASE_SNAP"
+printf 'export const b = 2;\n' >> "$REPO/src/a.ts"
+assert_ok "Direct Execution guard --baseline passes on allowed edit" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+git -C "$REPO" checkout -- src/a.ts
+
+# Rogue subagent commits directly on main (advancing both HEAD and main): must fail COMMITTED and OUT-OF-SCOPE
+printf 'export const rogue = 1;\n' >> "$REPO/src/auth/deep.ts"
+git -C "$REPO" add src/auth/deep.ts
+git -C "$REPO" commit -q -m "rogue subagent commit"
+assert_fail_match "Direct Execution --baseline catches rogue commit on main (COMMITTED)" "COMMITTED: HEAD moved" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+assert_fail_match "Direct Execution --baseline still catches OUT-OF-SCOPE across rogue commit" "OUT-OF-SCOPE: src/auth/deep.ts" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+git -C "$REPO" reset -q --hard HEAD~1
+
+# Pre-existing unrelated dirty file outside Allow is tolerated when untouched, rejected if altered
+printf 'export const unrelated = 1;\n' >> "$REPO/src/auth/deep.ts"
+assert_ok "guard.sh --snapshot records pre-existing dirty file" bash "$REPO/tools/guard.sh" --snapshot "$REPO" "$BASE_SNAP"
+printf 'export const b = 2;\n' >> "$REPO/src/a.ts"
+assert_ok "Direct Execution --baseline ignores untouched unrelated dirty file" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+printf 'export const tampered = 2;\n' >> "$REPO/src/auth/deep.ts"
+assert_fail_match "Direct Execution --baseline catches BASELINE-MODIFIED outside Allow" "BASELINE-MODIFIED: src/auth/deep.ts" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+git -C "$REPO" checkout -- src/a.ts src/auth/deep.ts
+
+# Pre-existing dirty file overlapping Allow is refused deterministically
+printf 'export const owner_wip = 1;\n' >> "$REPO/src/a.ts"
+assert_ok "guard.sh --snapshot records Allow-overlapping dirty file" bash "$REPO/tools/guard.sh" --snapshot "$REPO" "$BASE_SNAP"
+assert_fail_match "Direct Execution --baseline refuses BASELINE-ALLOW-OVERLAP" "BASELINE-ALLOW-OVERLAP: src/a.ts" bash "$REPO/tools/guard.sh" --baseline "$BASE_SNAP" "$REPO" main "$TKT/T1.md"
+git -C "$REPO" checkout -- src/a.ts
+
 # 6. verify.sh empty/missing/comment/timeout
 cat > "$TKT/V_EMPTY.md" <<'EOF'
 # V_EMPTY
@@ -352,9 +382,9 @@ assert_ok "wt.sh check succeeds on valid worktree" bash "$PROJ/tools/wt.sh" chec
 # Subagent commit caught by guard.sh
 assert_fail_match "wt.sh rm refuses dirty worktree without WT_DISCARD=1" "uncommitted changes" bash "$PROJ/tools/wt.sh" rm app T1
 
-# Dirty non-doc file in main checkout refused
+# Overlapping dirty file in main checkout refused
 printf 'export const dirty = true;\n' >> "$PROJ/src/app.ts"
-assert_fail_match "wt.sh land refuses dirty non-doc file in main checkout" "uncommitted non-doc changes" bash "$PROJ/tools/wt.sh" land app T1 "feat: T1"
+assert_fail_match "wt.sh land refuses overlapping dirty file in main checkout" "overlapping this ticket" bash "$PROJ/tools/wt.sh" land app T1 "feat: T1"
 git -C "$PROJ" checkout -- src/app.ts
 
 # Wrong branch in main checkout refused
@@ -385,13 +415,108 @@ else
 fi
 assert_ok "guard.sh still passes after rollback soft-reset in worktree" bash "$PROJ/tools/guard.sh" "$PROJ/_wt/T1-app" main "$PROJ/tickets/T1.md"
 
-# Normal land succeeds with uncommitted TODO.md
-assert_ok "wt.sh land mode merge succeeds with uncommitted TODO.md" bash "$PROJ/tools/wt.sh" land app T1 "feat: update x to 2"
-if [ ! -d "$PROJ/_wt/T1-app" ] && grep -q "x = 2" "$PROJ/src/app.ts"; then
-  echo "PASS: worktree removed and change merged into main"
+# Normal land succeeds with uncommitted TODO.md and unrelated dirty file (preserved intact)
+printf 'export const other = 99;\n' > "$PROJ/src/unrelated.ts"
+assert_ok "wt.sh land mode merge succeeds with unrelated uncommitted files" bash "$PROJ/tools/wt.sh" land app T1 "feat: update x to 2"
+if [ ! -d "$PROJ/_wt/T1-app" ] && grep -q "x = 2" "$PROJ/src/app.ts" && grep -q "other = 99" "$PROJ/src/unrelated.ts"; then
+  echo "PASS: worktree removed, change merged, and unrelated dirty file preserved"
   pass=$((pass + 1))
 else
-  echo "FAIL: merge/cleanup incomplete"
+  echo "FAIL: merge/cleanup or unrelated file preservation mismatch"
+  fail=$((fail + 1))
+fi
+rm -f "$PROJ/src/unrelated.ts"
+
+# WORKTREE_LINK_DIRS (Option A: dir|lockfile), --fresh-deps, safe unlink, lockfile refresh, and wt.sh status
+LPROJ="$TMP/proj_link"
+mkdir -p "$LPROJ/tools" "$LPROJ/tickets" "$LPROJ/src" "$LPROJ/node_modules/demo-pkg"
+cp "$SRC/guard.sh" "$SRC/verify.sh" "$SRC/wt.sh" "$LPROJ/tools/"
+cat > "$LPROJ/tools/workflow.conf" <<'EOF'
+WORKFLOW_VERSION='test'
+WORKFLOW_HARNESS='claude'
+REPOS='
+app|.|main
+'
+COPY_FILES=''
+INSTALL_CMD='echo FRESH_INSTALL > .fresh_marker'
+WORKTREE_LINK_DIRS='
+node_modules|package-lock.json
+'
+RESIDUAL_CACHE_DIRS='.next .nuxt .turbo'
+LAND_MODE='merge'
+VERIFY_TIMEOUT=0
+TEST_PATH_RE='(\.test\.)'
+SKIP_RE='(\.skip\()'
+ASSERT_RE='expect\('
+EOF
+(
+  cd "$LPROJ"
+  git init -q -b main
+  git config user.email "ci@example.com"
+  git config user.name "CI"
+  git config core.autocrlf false
+  printf '_wt/\nnode_modules/\n.fresh_marker\n' > .gitignore
+  printf '{"lockfileVersion":3,"v":1}\n' > package-lock.json
+  printf 'module.exports = 42;\n' > node_modules/demo-pkg/index.js
+  printf 'export const v = 1;\n' > src/index.ts
+  git add -A && git commit -q -m "init"
+)
+
+assert_ok "wt.sh add links WORKTREE_LINK_DIRS when lockfile matches" bash "$LPROJ/tools/wt.sh" add app L1
+if [ -f "$LPROJ/_wt/L1-app/node_modules/demo-pkg/index.js" ] && [ ! -f "$LPROJ/_wt/L1-app/.fresh_marker" ]; then
+  echo "PASS: linked node_modules accessible and INSTALL_CMD skipped"
+  pass=$((pass + 1))
+else
+  echo "FAIL: WORKTREE_LINK_DIRS link or install skip mismatch"
+  fail=$((fail + 1))
+fi
+
+mkdir -p "$LPROJ/_wt/GHOST-app"
+status_out="$(bash "$LPROJ/tools/wt.sh" status app 2>&1)"
+if printf '%s\n' "$status_out" | grep -q "links=1" && printf '%s\n' "$status_out" | grep -q "_wt/GHOST-app (unregistered leftover)"; then
+  echo "PASS: wt.sh status reports linked count and unregistered _wt/ leftover"
+  pass=$((pass + 1))
+else
+  echo "FAIL: wt.sh status output unexpected"
+  printf '%s\n' "$status_out"
+  fail=$((fail + 1))
+fi
+rmdir "$LPROJ/_wt/GHOST-app"
+
+assert_ok "wt.sh rm unlinks WORKTREE_LINK_DIRS safely without harming main dir" bash "$LPROJ/tools/wt.sh" rm app L1
+if [ ! -d "$LPROJ/_wt/L1-app" ] && grep -q "42" "$LPROJ/node_modules/demo-pkg/index.js"; then
+  echo "PASS: main node_modules preserved intact after linked worktree removal"
+  pass=$((pass + 1))
+else
+  echo "FAIL: main node_modules damaged or worktree not removed"
+  fail=$((fail + 1))
+fi
+
+assert_ok "wt.sh add --fresh-deps skips linking and runs INSTALL_CMD" bash "$LPROJ/tools/wt.sh" add app L2 --fresh-deps
+if [ -f "$LPROJ/_wt/L2-app/.fresh_marker" ] && [ ! -L "$LPROJ/_wt/L2-app/node_modules" ]; then
+  echo "PASS: --fresh-deps bypassed link and executed INSTALL_CMD"
+  pass=$((pass + 1))
+else
+  echo "FAIL: --fresh-deps did not bypass link or run INSTALL_CMD"
+  fail=$((fail + 1))
+fi
+
+cat > "$LPROJ/tickets/L2.md" <<'EOF'
+# L2
+## Allow
+- `package-lock.json`
+## Verify
+```verify
+grep -q '"v":2' package-lock.json
+```
+EOF
+printf '{"lockfileVersion":3,"v":2}\n' > "$LPROJ/_wt/L2-app/package-lock.json"
+assert_ok "wt.sh land refreshes main deps when configured lockfile changes" bash "$LPROJ/tools/wt.sh" land app L2 "chore: update lockfile"
+if [ -f "$LPROJ/.fresh_marker" ] && grep -q '"v":2' "$LPROJ/package-lock.json"; then
+  echo "PASS: main dependencies refreshed on lockfile change before post-merge verify"
+  pass=$((pass + 1))
+else
+  echo "FAIL: main dependencies not refreshed on lockfile change"
   fail=$((fail + 1))
 fi
 

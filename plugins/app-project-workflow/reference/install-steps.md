@@ -13,7 +13,8 @@ List every file the setup will create or change in the project, marked `new` or 
 | `tickets/_TEMPLATE.md` | `TEMPLATES/tickets/_TEMPLATE.md` or `TEMPLATES/id/tickets/_TEMPLATE.md` |
 | `tools/wt.sh`, `tools/guard.sh`, `tools/verify.sh`, `tools/vault.sh`, `tools/statusline.js`, `tools/workflow.conf` | `TEMPLATES/tools/` |
 | `.claude/agents/{router,scoper,worker,tester,reviewer,Explore}.md` | `TEMPLATES/.claude/agents/` |
-| `.claude/skills/` (5 skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.claude/skills/`, copied unchanged |
+| `.claude/skills/` (5 discipline skills, `NOTICE`, `LICENSE-superpowers`) | `TEMPLATES/.claude/skills/`, copied unchanged |
+| `.claude/skills/first-time-user-review/` (web UI projects only, opt-in) | `TEMPLATES/.claude/skills/first-time-user-review/`, copied unchanged when the project has a web UI (skip for CLI/API/library-only repos) |
 | `.claude/settings.json` | `TEMPLATES/.claude/settings.json` |
 | `.gitattributes` | `TEMPLATES/.gitattributes` |
 | `.gitignore` | lines below |
@@ -26,7 +27,7 @@ If a file with the same path already exists, never replace it. Merge instead:
 - `.gitattributes`, `.gitignore`: append missing lines only.
 
 ## 2. Copy and fill
-1. Copy the files. Use `cp` for the skills folder so it stays byte-identical to the plugin copy.
+1. Copy the files. Use `cp` for the five discipline skills so they stay byte-identical to the plugin copy; copy `first-time-user-review/` only if the project has a web UI and the owner opted in (skip for backend/API/CLI-only projects).
 2. Replace every `{{PLACEHOLDER}}` with the interview answers.
 3. Check none is left: `grep -rn "{{" CLAUDE.md AGENTS.md WORKFLOW.md TODO.md HANDOFF.md DECISIONS.md PRD.md ARCHITECTURE.md tickets/_TEMPLATE.md tools/ .claude/agents/ .claude/settings.json` must print nothing.
 4. Ensure LF line endings and execute bits on scripts: `chmod +x tools/*.sh`, and `grep -c $'\r' tools/*.sh tools/workflow.conf` must print 0 for each file. On Windows the file system does not store the execute bit, so when the scripts are committed also run `git update-index --chmod=+x tools/*.sh`; otherwise macOS and Linux clones get non-executable scripts.

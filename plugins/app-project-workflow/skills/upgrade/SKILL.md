@@ -34,12 +34,13 @@ Compare the project's current files against `.workflow-setup/templates/` (or `te
    - `tools/guard.sh`, `tools/verify.sh`, `tools/wt.sh`, `tools/vault.sh`, `tools/statusline.js`
    - Bundled skills in `.claude/skills/` (`verification-before-completion`, `systematic-debugging`, `test-driven-development`, `receiving-code-review`, `writing-plans`, `NOTICE`, `LICENSE-superpowers`)
 2. **Smart merge (preserve project values and overrides):**
-   - `tools/workflow.conf`: keep existing `REPOS`, `COPY_FILES`, `INSTALL_CMD`, `LAND_MODE`, custom regex patterns; add any missing keys (for example `VERIFY_TIMEOUT`, `LAND_MODE`, framework preset comments) and set `WORKFLOW_VERSION` and `WORKFLOW_HARNESS='claude'`.
+   - `tools/workflow.conf`: keep existing `REPOS`, `COPY_FILES`, `INSTALL_CMD`, `WORKTREE_LINK_DIRS`, `RESIDUAL_CACHE_DIRS`, `LAND_MODE`, custom regex patterns; add any missing keys (for example `WORKTREE_LINK_DIRS`, `RESIDUAL_CACHE_DIRS`, `VERIFY_TIMEOUT`, `LAND_MODE`, framework preset comments) and set `WORKFLOW_VERSION` and `WORKFLOW_HARNESS='claude'`.
    - `.claude/agents/*.md`: preserve the project's chosen `model:` lines and `{{PROJECT_NAME}}` / `{{PROJECT_ROOT}}` values; update instructions and add any missing agents (for example `scoper.md`).
    - `tickets/_TEMPLATE.md`, `WORKFLOW.md`, `DECISIONS.md` section A (`W-xx` only; never modify sections B or C), and `.gitignore` (append missing lines such as `.vault-cache/`, `tools/workflow.local.conf`, `!.env.example`, `!.env.template`).
 3. **Optional new features and core docs (ask the owner):**
    - Any new core template missing in the project (for example `ARCHITECTURE.md`), offered as optional rather than forced.
    - Optional external Agent Vault (W-11, `.workflow-setup/reference/vault.md`): if not yet configured, ask whether to skip, link an existing vault (`tools/vault.sh link "<path>"`), or initialize a minimal external starter vault (`tools/vault.sh init "<path>" --link`).
+   - Optional `first-time-user-review` skill (web UI projects only): if the project has a web UI and `.claude/skills/first-time-user-review/` is not installed yet, offer to install it (stays dormant until a completed UI user-journey milestone and owner approval; if already installed with custom `personas/05+` files, update protocol files without overwriting project-added personas).
 4. **Untouched (never overwritten):**
    - `PRD.md`, `TODO.md`, `HANDOFF.md`, `DECISIONS.md` sections B and C, project-specific sections of `CLAUDE.md`, `tools/workflow.local.conf` (local machine overrides), and all application code.
 

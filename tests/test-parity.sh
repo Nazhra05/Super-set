@@ -48,6 +48,36 @@ for f in guard.sh verify.sh wt.sh vault.sh workflow.conf; do
   echo "PARITY + LF OK: $f"
 done
 
+echo "=== 2b. Cross-harness first-time-user-review companion parity, LF, and em-dash check ==="
+for rel in browser-protocol.md report-structure.md personas/01-first-time-user.md personas/02-task-skeptic.md personas/03-ui-ux-expert.md personas/04-domain-expert.md; do
+  ref="$ROOT/plugins/app-project-workflow/templates/.claude/skills/first-time-user-review/$rel"
+  if grep -q $'\r' "$ref"; then
+    echo "FAIL: CRLF found in $ref" >&2
+    exit 1
+  fi
+  for pair in "agy-app-project-workflow|.agents" "codex-app-project-workflow|.codex"; do
+    p="${pair%|*}"
+    d="${pair#*|}"
+    cur="$ROOT/plugins/$p/templates/$d/skills/first-time-user-review/$rel"
+    if ! cmp -s "$ref" "$cur"; then
+      echo "FAIL: first-time-user-review/$rel differs between app-project-workflow and $p" >&2
+      diff -u "$ref" "$cur" || true
+      exit 1
+    fi
+  done
+  echo "PARITY + LF OK: first-time-user-review/$rel"
+done
+for pair in "app-project-workflow|.claude" "agy-app-project-workflow|.agents" "codex-app-project-workflow|.codex"; do
+  p="${pair%|*}"
+  d="${pair#*|}"
+  sk="$ROOT/plugins/$p/templates/$d/skills/first-time-user-review/SKILL.md"
+  if [ ! -f "$sk" ] || grep -q $'\r' "$sk"; then
+    echo "FAIL: missing or CRLF in $sk" >&2
+    exit 1
+  fi
+done
+echo "SKILL.md PRESENCE + LF OK: first-time-user-review (3 harnesses)"
+
 echo "=== 3. stage.sh checks across all 3 app harnesses ==="
 for p in "${APP_PLUGINS[@]}"; do
   st="$ROOT/plugins/$p/scripts/stage.sh"

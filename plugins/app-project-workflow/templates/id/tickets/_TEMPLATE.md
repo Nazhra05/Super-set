@@ -3,6 +3,7 @@
 - **Repo:** <alias repo dari tools/workflow.conf>
 - **Requirement:** <FR-xx dari PRD.md, atau `-` untuk test, hygiene, dokumen>
 - **Tier:** 0 (trivial/router) | 1 (standard) | 2 (risiko tinggi: auth/security/migration/logika inti)
+- **Execution:** direct | isolated (<alasan satu baris: sekuensial/bersih vs paralel/konflik/fresh-deps, W-10>)
 - **Executor:** router | worker | tester (lalu reviewer)
 - **Model/effort:** (default agent; tulis hanya kalau berbeda, dengan alasannya)
 - **Budget:** maxTurns = batas agent (tester/worker 40, reviewer 30), target sekitar 60%; laporan paling lambat di tool call (batas - 8); retry maksimal 2 (W-07)
@@ -11,10 +12,10 @@
 - **Test depth:** (satu baris: mengapa test baru perlu atau tidak, W-06)
 
 ## Goal
-Satu paragraf: apa yang harus berbeda setelah ticket ini, dan mengapa.
+Satu paragraf singkat: permintaan pemilik yang dirapikan (apa yang harus berbeda setelah ticket ini, dan mengapa). Jaga tetap ramping tanpa mengatur detail implementasi secara berlebihan (W-11).
 
 ## Context
-Hanya yang dibutuhkan agent: path file dan rentang baris, jebakan relevan dari `CLAUDE.md`, rujukan `DECISIONS.md`, dan maksimal 2 sampai 3 aturan tersaring dari `.vault-cache/` bila Agent Vault eksternal dikonfigurasi (dokumen project selalu menang atas aturan vault, W-11). Subagent tidak melihat percakapan.
+Hanya yang dibutuhkan agent: path file dan rentang baris yang sempit, path file referensi visual/dokumen (dengan catatan 1 baris niat pemilik) agar `worker` dan `reviewer` memeriksanya langsung, jebakan relevan dari `CLAUDE.md`, rujukan `DECISIONS.md`, dan path file eksak `<repo-root>/.vault-cache/<domain>/<rule>.md` (maksimal 2 sampai 3, tanpa diringkas) bila Agent Vault eksternal dikonfigurasi (dokumen project selalu menang atas aturan vault, W-11). Subagent tidak melihat percakapan.
 
 ## Allow
 Satu glob per baris dalam backtick (relatif terhadap root repo). Apa pun di luar daftar ini adalah pelanggaran bagi `tools/guard.sh`.
@@ -33,7 +34,7 @@ Checklist router sebelum dispatch:
 - Temuan lain: tulis di Report sebagai kandidat Inbox, jangan dikerjakan.
 
 ## Verify
-Setiap baris dijalankan di worktree lewat `tools/verify.sh`. Exit 0 = lulus.
+Setiap baris dijalankan di workspace yang ditugaskan lewat `tools/verify.sh`. Exit 0 = lulus.
 ```verify
 {{DEFAULT_VERIFY}}
 ```
